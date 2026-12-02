@@ -2,9 +2,15 @@
 
 Aplikasi lokal untuk mencatat tugas mahasiswa dan mengingatkan tenggat dengan alarm harian. Dibangun untuk demo integrasi AI pada 18 November 2026.
 
+## Kolaborasi update 1.1
+
+Pengembangan berikutnya direncanakan bersama Maulana (`rahmatmaul`) dan Robby (`Maghrobby`). [Issue koordinasi](https://github.com/rahmatmaul/sela-tugas/issues/1) memuat pembagian kerja. Robby menangani UI/pencatatan mobile, Maulana menangani pengingat Android, CI dan integrasi APK. Fitur 1.1 masih dalam tahap pengerjaan issue, belum dinyatakan tersedia pada APK demo saat ini.
+
+Baca [panduan kontribusi](CONTRIBUTING.md), [rancangan](docs/superpowers/specs/2026-12-02-v1.1-collaboration-design.md), [rencana kerja](docs/superpowers/plans/2026-12-02-v1.1-parallel-work.md), serta petunjuk mulai untuk [Robby](docs/handoffs/robby-v1.1.md) dan [Maulana](docs/handoffs/maulana-v1.1.md). Perubahan digabung melalui PR setelah review.
+
 ## APK Android
 
-[Unduh Sela Tugas untuk Android](downloads/SelaTugas-android-demo.apk). Buka halaman file APK, pilih Download raw file, lalu buka berkas yang diunduh dan ikuti dialog pemasangan Android. Repository privat memerlukan login GitHub.
+[Unduh Sela Tugas untuk Android](downloads/SelaTugas-android-demo.apk). Buka halaman file APK, pilih Download raw file, lalu buka berkas yang diunduh dan ikuti dialog pemasangan Android. Repository bersifat public sehingga source dan APK dapat dibuka tanpa login.
 
 APK demo mendukung Android 8 atau lebih baru dengan Android System WebView yang diperbarui. Tugas dan lampiran disimpan pada HP. Aktifkan Pengingat harian dan izinkan notifikasi, lalu coba suara H-3/H-2/H-1. Perekaman VN meminta izin mikrofon. Dikte memakai layanan pengenalan suara yang tersedia di HP.
 
@@ -50,7 +56,7 @@ Tombol Coba suara memanggil popup desktop beserta nada contoh. Popup menutup oto
 ## Integrasi dan bukti
 
 - Codex membuat project dan issue lewat Linear MCP. [Project Linear](https://linear.app/hpic-worklog-system/project/sela-tugas-697acf51a7dc)
-- Source disimpan pada repo GitHub privat. Penulisan commit dilakukan lewat GitHub MCP. [Repository](https://github.com/rahmatmaul/sela-tugas)
+- Source disimpan pada repo GitHub public. Penulisan commit implementasi awal dilakukan lewat GitHub MCP. [Repository](https://github.com/rahmatmaul/sela-tugas)
 - Project PostHog disiapkan melalui WebMCP pada halaman PostHog yang sudah login. Aplikasi mengirim event melalui HTTP Capture API. Event yang teramati mencakup task_created, task_updated, task_completed, reminder_setting_changed, dan reminder_previewed. [Aktivitas PostHog](https://eu.posthog.com/project/355013/activity/events)
 
 Konfigurasi analitik dibaca dari variabel lingkungan POSTHOG_HOST, POSTHOG_TOKEN, dan POSTHOG_PROJECT_ID. File .env.local pada laptop demo memuat konfigurasi project. Gunakan .env.example sebagai acuan saat menyiapkan perangkat baru. Outbox SQLite menyimpan event yang belum terkirim dan mencoba kembali setiap lima detik. UUID event dipertahankan selama retry.
