@@ -30,5 +30,6 @@
   --radius-input: .5rem;
   --radius-panel: 1.25rem;
   --radius-pill: 999px;
+  --touch-target: 44px;
   --duration: 120ms;
 }
