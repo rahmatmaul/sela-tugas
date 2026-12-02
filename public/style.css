@@ -68,6 +68,7 @@ nav a[aria-current] { color: var(--color-accent); }
 .plain { color: var(--color-muted); background: var(--color-panel); }
 .reminder-note { color: var(--color-muted); margin-top: var(--space-sm); max-width: 44ch; }
 .reminder-note, #alarm-status, #alarm-message, #capture-status, .error { overflow-wrap: anywhere; }
+#capture-status.is-active { color: var(--color-accent); font-weight: 500; }
 .editor { padding: var(--space-xl); background: var(--color-panel); margin-top: var(--space-xl); border-radius: var(--radius-panel); scroll-margin-top: var(--space-xl); min-width: 0; }
 .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md) var(--space-lg); margin-top: var(--space-md); }
 .form-grid .wide { grid-column: 1 / -1; }
