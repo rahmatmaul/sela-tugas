@@ -1,6 +1,6 @@
 # Kontrak UI, backend dan Android untuk versi 1.1
 
-Baseline: `971edb776af29992b539be1a1f57c374f9786ea0`. Kontrak ini mendokumentasikan implementasi yang ada, bukan API baru.
+Baseline API awal: `971edb776af29992b539be1a1f57c374f9786ea0`. Baseline kerja terbaru: `6bd9078d41029c210c8b740401c0843d37841fa6`, yang hanya memperbarui Gradle Wrapper. Bentuk API tetap sama. Kontrak ini mendokumentasikan implementasi yang ada, bukan API baru.
 
 ## Transport
 

@@ -6,7 +6,7 @@ Akun: `rahmatmaul`. Branch sudah dibuat: `feat/maulana-v1.1-reminders`.
 - [Issue #5: CI dan bukti perangkat](https://github.com/rahmatmaul/sela-tugas/issues/5).
 - [Issue #6: integrasi dan APK](https://github.com/rahmatmaul/sela-tugas/issues/6), setelah dua PR fitur siap.
 
-CI boleh dikerjakan lebih dulu agar hasil pengujian segera terlihat. Native Android dan CI dapat dikembangkan berurutan dalam branch Maulana sambil Robby mengerjakan UI.
+Mulai dari pemeriksaan kompatibilitas wrapper pada #5: commit Robby 6bd9078 mengubah wrapper menjadi 9.7.1, sementara build demo memakai 8.11.1 bersama AGP 8.9.2/JDK 17. Perubahan Robby dipertahankan pada baseline baru. Catat hasil pemeriksaan dan koordinasikan perbaikan jika diperlukan melalui PR, bukan menimpa main. Native Android dan CI dapat dikembangkan berurutan dalam branch Maulana sambil Robby mengerjakan UI.
 
 ## Prompt untuk Codex milik Maulana
 
