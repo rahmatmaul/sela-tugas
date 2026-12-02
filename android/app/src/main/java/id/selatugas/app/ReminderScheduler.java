@@ -15,7 +15,8 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.time.Instant;
-import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 final class ReminderScheduler {
     static final String ACTION = "id.selatugas.app.REMIND";
@@ -45,14 +46,11 @@ final class ReminderScheduler {
             if (task.optBoolean("done") || task.optBoolean("demo")) continue;
             String id = task.getString("id");
             String due = task.getString("due");
-            int current = ReminderRules.stage(due, now);
+            Set<Integer> deliveredStages = new HashSet<>();
             for (int stage = 1; stage <= 3; stage++) {
-                if (store.delivered(ReminderRules.key(id, due, stage))) continue;
-                long timestamp = LocalDate.parse(due).minusDays(stage).atTime(9, 0)
-                    .atZone(ReminderRules.ZONE).toInstant().toEpochMilli();
-                if (timestamp > now.toEpochMilli()) next = Math.min(next, timestamp);
-                else if (stage == current) next = Math.min(next, now.toEpochMilli() + 2000);
+                if (store.delivered(ReminderRules.key(id, due, stage))) deliveredStages.add(stage);
             }
+            next = Math.min(next, ReminderRules.nextTriggerMillis(due, now, deliveredStages));
         }
         if (next != Long.MAX_VALUE) manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending(context));
     }

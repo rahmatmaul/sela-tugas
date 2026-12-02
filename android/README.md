@@ -4,7 +4,7 @@ Project native Java memuat UI pada assets WebView dengan origin HTTPS lokal. SQL
 
 ## Build
 
-Gunakan JDK 17 dan Android SDK platform 35 serta Build Tools 35.0.0. Gradle Wrapper menggunakan versi 8.11.1.
+Gunakan JDK 17 dan Android SDK platform 35 serta Build Tools 35.0.0. Gradle Wrapper menggunakan versi 9.7.1 dari pembaruan Robby; AGP tetap 8.9.2. Tidak perlu memasang Gradle global.
 
 Dari folder android, jalankan perintah berikut.
 
@@ -41,5 +41,9 @@ Force stop dari pengaturan Android menghentikan penerimaan alarm sampai aplikasi
 ## Verifikasi
 
 Pengujian unit memeriksa cutoff pukul 09.00 WIB, tahap H-3/H-2/H-1, dan pergantian bulan/tahun. Build menjalankan Android lint dan menghasilkan APK bertanda tangan debug. Pemeriksaan pada HP fisik masih diperlukan untuk mikrofon, pemilih file, layanan dikte, serta pengiriman notifikasi dalam pengaturan baterai perangkat.
+
+Workflow [Sela Tugas CI](../.github/workflows/ci.yml) menjalankan tes Node 24 pada Windows dan pemeriksaan Android pada Ubuntu untuk setiap PR ke main dan push ke main. Build memakai checkout bersih tanpa `.env.local`. Laporan unit/lint dan APK debug tersedia sebagai artifact selama 14 hari pada halaman run GitHub Actions. Artifact adalah build pengembangan; APK pada `downloads/` baru diperbarui sesudah integrasi dan pemeriksaan perangkat.
+
+Hasil dan keterbatasan pemeriksaan dicatat di [checklist versi 1.1](../docs/qa/v1.1-device-checklist.md). Gradle 9.7.1 masih melaporkan deprecation untuk Gradle 10; itu perlu ditinjau sebelum migrasi Gradle berikutnya. Jangan menaikkan major version hanya untuk menghilangkan warning.
 
 [Dokumentasi AlarmManager](https://developer.android.com/reference/android/app/AlarmManager), [konten lokal WebView](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content), [izin notifikasi](https://developer.android.com/develop/ui/views/notifications/time-sensitive).
