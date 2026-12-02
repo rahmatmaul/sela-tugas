@@ -11,7 +11,8 @@ window.SelaNativeReceive = (id, result) => {
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 const dayMs = 86400000;
 const dateText = value => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(value));
-const state = { tasks: [], settings: {}, edit: null, uploads: [], removed: [], busy: false, filter: 'active', search: '', captureSession: 0, recordingPhase: 'idle', pendingFiles: 0 };
+const defaultCaptureStatus = 'Maksimal empat lampiran, masing-masing 6 MB. Dikte mengisi teks dari suara langsung.';
+const state = { tasks: [], settings: {}, edit: null, initialDraft: null, uploads: [], removed: [], busy: false, filter: 'active', search: '', captureSession: 0, recordingPhase: 'idle', pendingFiles: 0 };
 const url = new URL(location.href);
 state.filter = ['active', 'done', 'all'].includes(url.searchParams.get('filter')) ? url.searchParams.get('filter') : 'active';
 state.search = url.searchParams.get('q') || '';
@@ -106,6 +107,35 @@ let mediaRecorder;
 let mediaStream;
 let recordingTimer;
 let recognition;
+function setCaptureStatus(message = defaultCaptureStatus, active = false) {
+  const status = $('#capture-status');
+  status.textContent = message;
+  status.classList.toggle('is-active', active);
+}
+function isEditorOpen() {
+  return !$('#editor').hidden;
+}
+function readFormDraft() {
+  const form = $('#task-form');
+  return {
+    title: form.elements.namedItem('title').value,
+    course: form.elements.namedItem('course').value,
+    description: form.elements.namedItem('description').value,
+    due: form.elements.namedItem('due').value
+  };
+}
+function isDirtyDraft() {
+  if (!isEditorOpen()) return false;
+  if (state.uploads.length > 0 || state.removed.length > 0 || state.pendingFiles > 0) return true;
+  if (state.recordingPhase !== 'idle' || mediaRecorder?.state === 'recording' || !!recognition) return true;
+  const current = readFormDraft();
+  const initial = state.initialDraft || { title: '', course: '', description: '', due: '' };
+  return ['title', 'course', 'description', 'due'].some(name => current[name] !== initial[name]);
+}
+function confirmDiscardIfDirty() {
+  if (!isDirtyDraft()) return true;
+  return confirm('Perubahan pada tugas ini belum disimpan. Buang perubahan dan tutup editor?');
+}
 function stopCapture() {
   state.captureSession++;
   clearTimeout(recordingTimer);
@@ -116,12 +146,15 @@ function stopCapture() {
   mediaStream = null;
   recognition = null;
   state.recordingPhase = 'idle';
+  state.pendingFiles = 0;
   $('#record').disabled = false;
   $('#record').textContent = 'Rekam VN';
+  $('#dictate').disabled = false;
   $('#dictate').textContent = 'Dikte catatan';
 }
-function openEditor(id) {
+function openEditor(id, { force = false } = {}) {
   if (state.busy) return;
+  if (!force && !confirmDiscardIfDirty()) return;
   stopCapture();
   state.uploads = [];
   state.removed = [];
@@ -130,20 +163,23 @@ function openEditor(id) {
   const form = $('#task-form');
   form.reset();
   for (const name of ['title', 'course', 'description', 'due']) form.elements.namedItem(name).value = task?.[name] || '';
+  state.initialDraft = readFormDraft();
   $('#editor-title').textContent = task ? 'Detail tugas' : 'Catat tugas baru';
   $('#delete-task').hidden = !task;
   $('#editor').hidden = false;
   showError('#form-error');
-  $('#capture-status').textContent = 'Maksimal empat lampiran, masing-masing 6 MB. Dikte mengisi teks dari suara langsung.';
+  setCaptureStatus();
   renderAttachments();
   $('#editor').scrollIntoView({ block: 'start' });
   $('#task-title').focus({ preventScroll: true });
 }
-function closeEditor() {
+function closeEditor({ force = false } = {}) {
   if (state.busy) return;
+  if (!force && !confirmDiscardIfDirty()) return;
   stopCapture();
   $('#editor').hidden = true;
   state.edit = null;
+  state.initialDraft = null;
   state.uploads = [];
   state.removed = [];
   $('#new-task').focus({ preventScroll: true });
@@ -166,6 +202,7 @@ function asBase64(blob) {
   });
 }
 async function addFiles(files) {
+  if (!files.length) return false;
   const session = state.captureSession;
   state.pendingFiles++;
   try {
@@ -179,19 +216,23 @@ async function addFiles(files) {
       if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'audio/webm', 'audio/ogg', 'audio/wav', 'audio/mpeg', 'audio/mp4'].includes(type)) throw new Error('Pilih foto JPG, PNG, WebP, GIF atau audio WebM, OGG, WAV, MP3, M4A.');
       prepared.push({ id: crypto.randomUUID(), name: file.name, type, data: await asBase64(file) });
     }
-    if (session !== state.captureSession) return;
+    if (session !== state.captureSession) return false;
     const latestSaved = (state.edit?.files || []).filter(f => !state.removed.includes(f.id)).length;
     if (latestSaved + state.uploads.length + prepared.length > 4) throw new Error('Maksimal empat lampiran per tugas.');
     state.uploads.push(...prepared);
     renderAttachments();
+    return true;
   } catch (error) {
     if (session === state.captureSession) throw error;
-  } finally { state.pendingFiles--; }
+    return false;
+  } finally {
+    if (session === state.captureSession) state.pendingFiles = Math.max(0, state.pendingFiles - 1);
+  }
 }
 $('#new-task').addEventListener('click', () => openEditor());
-$('#cancel').addEventListener('click', closeEditor);
-$('#cancel-top').addEventListener('click', closeEditor);
-document.addEventListener('keydown', event => { if (event.key === 'Escape') closeEditor(); });
+$('#cancel').addEventListener('click', () => closeEditor());
+$('#cancel-top').addEventListener('click', () => closeEditor());
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && isEditorOpen()) closeEditor(); });
 document.addEventListener('click', event => {
   const open = event.target.closest('[data-open]');
   if (open) openEditor(open.dataset.open);
@@ -237,7 +278,7 @@ $('#task-form').addEventListener('submit', async event => {
   try {
     await api(state.edit ? 'tasks/' + state.edit.id : 'tasks', state.edit ? 'PATCH' : 'POST', payload);
     state.busy = false;
-    closeEditor();
+    closeEditor({ force: true });
     await refresh();
     announce('Tugas tersimpan.');
   } catch (error) { showError('#form-error', error.message); }
@@ -250,12 +291,24 @@ $('#task-form').addEventListener('submit', async event => {
 });
 $('#delete-task').addEventListener('click', async () => {
   if (!state.edit || !confirm('Hapus tugas ini beserta lampirannya?')) return;
-  try { await api('tasks/' + state.edit.id, 'DELETE'); closeEditor(); await refresh(); announce('Tugas dihapus.'); }
+  try { await api('tasks/' + state.edit.id, 'DELETE'); closeEditor({ force: true }); await refresh(); announce('Tugas dihapus.'); }
   catch (error) { showError('#form-error', error.message); }
 });
 for (const selector of ['#photo-input', '#audio-input']) $(selector).addEventListener('change', async event => {
-  try { await addFiles([...event.target.files]); showError('#form-error'); }
-  catch (error) { showError('#form-error', error.message); }
+  const files = [...event.target.files];
+  if (!files.length) return;
+  const session = state.captureSession;
+  showError('#form-error');
+  setCaptureStatus('Memproses lampiran… Tunggu sebelum menyimpan.', true);
+  try {
+    const attached = await addFiles(files);
+    if (attached && session === state.captureSession) setCaptureStatus('Lampiran siap disimpan. Klik Simpan tugas.');
+  } catch (error) {
+    if (session === state.captureSession) {
+      setCaptureStatus('Lampiran gagal diproses. ' + error.message);
+      showError('#form-error', error.message);
+    }
+  }
   event.target.value = '';
 });
 $('#attachments').addEventListener('click', event => {
@@ -266,17 +319,25 @@ $('#attachments').addEventListener('click', event => {
   renderAttachments();
 });
 $('#record').addEventListener('click', async () => {
-  if (state.recordingPhase === 'starting' || state.recordingPhase === 'finishing') return;
+  if (state.busy || state.recordingPhase === 'starting' || state.recordingPhase === 'finishing') return;
   if (mediaRecorder?.state === 'recording') {
     state.recordingPhase = 'finishing';
     $('#record').disabled = true;
+    $('#record').textContent = 'Memproses VN…';
+    setCaptureStatus('Memproses rekaman VN… Tunggu sebelum menyimpan.', true);
     mediaRecorder.stop();
     return;
   }
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return showError('#form-error', 'Browser ini belum mendukung perekaman. Gunakan lampirkan audio.');
+  showError('#form-error');
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    setCaptureStatus('Perekaman VN tidak tersedia di browser ini. Gunakan lampirkan audio atau ketik catatan.');
+    return showError('#form-error', 'Browser ini belum mendukung perekaman. Gunakan lampirkan audio.');
+  }
   const session = state.captureSession;
   state.recordingPhase = 'starting';
   $('#record').disabled = true;
+  $('#record').textContent = 'Meminta izin…';
+  setCaptureStatus('Meminta izin mikrofon…', true);
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     if (session !== state.captureSession) { stream.getTracks().forEach(t => t.stop()); return; }
@@ -286,18 +347,49 @@ $('#record').addEventListener('click', async () => {
     mediaRecorder = recorder;
     let localTimer;
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    recorder.onerror = () => {
+      clearTimeout(localTimer);
+      stream.getTracks().forEach(track => track.stop());
+      if (session !== state.captureSession) return;
+      mediaRecorder = null;
+      mediaStream = null;
+      state.recordingPhase = 'idle';
+      $('#record').disabled = false;
+      $('#record').textContent = 'Rekam VN';
+      setCaptureStatus('Perekaman VN gagal. Coba rekam ulang atau lampirkan file audio.');
+      showError('#form-error', 'Perekaman VN gagal. Coba rekam ulang atau lampirkan file audio.');
+    };
     recorder.onstop = async () => {
       clearTimeout(localTimer);
       stream.getTracks().forEach(track => track.stop());
       if (session !== state.captureSession) return;
+      mediaRecorder = null;
+      mediaStream = null;
+      if (state.recordingPhase !== 'finishing') {
+        state.recordingPhase = 'finishing';
+        $('#record').disabled = true;
+        $('#record').textContent = 'Memproses VN…';
+        setCaptureStatus('Memproses rekaman VN… Tunggu sebelum menyimpan.', true);
+      }
+      if (!chunks.length || !chunks.some(chunk => chunk.size > 0)) {
+        state.recordingPhase = 'idle';
+        $('#record').disabled = false;
+        $('#record').textContent = 'Rekam VN';
+        setCaptureStatus('Rekaman suara kosong. Coba rekam ulang.');
+        showError('#form-error', 'Rekaman suara kosong. Coba rekam ulang.');
+        return;
+      }
       const type = chunks[0]?.type || 'audio/webm';
       const file = new File(chunks, 'Catatan-suara-' + Date.now() + (type.includes('mp4') ? '.m4a' : '.webm'), { type });
       try {
-        await addFiles([file]);
+        const attached = await addFiles([file]);
         if (session !== state.captureSession) return;
-        $('#capture-status').textContent = 'VN siap dilampirkan. Klik Simpan tugas.';
+        if (attached) setCaptureStatus('VN siap disimpan. Klik Simpan tugas.');
       } catch (error) {
-        if (session === state.captureSession) showError('#form-error', error.message);
+        if (session === state.captureSession) {
+          setCaptureStatus('VN gagal diproses. ' + error.message);
+          showError('#form-error', error.message);
+        }
       }
       if (session !== state.captureSession) return;
       state.recordingPhase = 'idle';
@@ -310,31 +402,50 @@ $('#record').addEventListener('click', async () => {
       if (recorder.state === 'recording') {
         state.recordingPhase = 'finishing';
         $('#record').disabled = true;
+        $('#record').textContent = 'Memproses VN…';
+        setCaptureStatus('Batas 60 detik tercapai. Memproses rekaman VN… Tunggu sebelum menyimpan.', true);
         recorder.stop();
       }
     }, 60000);
     recordingTimer = localTimer;
+    $('#record').disabled = false;
     $('#record').textContent = 'Hentikan VN';
-    $('#capture-status').textContent = 'Merekam VN, maksimal 60 detik. Klik Hentikan VN setelah selesai.';
+    setCaptureStatus('Merekam VN, maksimal 60 detik. Klik Hentikan VN setelah selesai.', true);
   } catch (error) {
     if (session === state.captureSession) {
+      mediaRecorder = null;
+      mediaStream = null;
       state.recordingPhase = 'idle';
+      $('#record').disabled = false;
+      $('#record').textContent = 'Rekam VN';
+      setCaptureStatus('Izin mikrofon ditolak atau belum tersedia. Catatan teks tetap bisa diisi.');
       showError('#form-error', 'Mikrofon belum dapat dipakai. Izinkan mikrofon di browser, atau lampirkan file audio.');
     }
   }
-  finally { if (session === state.captureSession && state.recordingPhase !== 'finishing') $('#record').disabled = false; }
 });
 $('#dictate').addEventListener('click', async () => {
   if (isAndroid) {
     const session = state.captureSession;
     $('#dictate').disabled = true;
+    setCaptureStatus('Membuka dikte suara…', true);
     try {
       const result = await api('dictate', 'POST');
-      if (session === state.captureSession && result.text) {
-        $('#description').value = ($('#description').value + ' ' + result.text).trim().slice(0, 5000);
+      if (session === state.captureSession) {
+        if (result.text) {
+          $('#description').value = ($('#description').value + ' ' + result.text).trim().slice(0, 5000);
+          setCaptureStatus('Hasil dikte ditambahkan ke catatan.');
+        } else {
+          setCaptureStatus();
+        }
       }
-    } catch (error) { if (session === state.captureSession) showError('#form-error', error.message); }
-    finally { $('#dictate').disabled = false; }
+    } catch (error) {
+      if (session === state.captureSession) {
+        setCaptureStatus('Dikte gagal. Catatan tetap bisa diketik.');
+        showError('#form-error', error.message);
+      }
+    } finally {
+      if (session === state.captureSession) $('#dictate').disabled = false;
+    }
     return;
   }
   if (recognition) { recognition.stop(); return; }
@@ -342,6 +453,7 @@ $('#dictate').addEventListener('click', async () => {
   if (!SpeechRecognition) return showError('#form-error', 'Dikte belum tersedia di browser ini. Gunakan Chrome atau Edge, atau tulis catatan.');
   const session = state.captureSession;
   const speech = new SpeechRecognition();
+  let hadError = false;
   recognition = speech;
   speech.lang = 'id-ID';
   speech.continuous = true;
@@ -352,10 +464,26 @@ $('#dictate').addEventListener('click', async () => {
     const field = $('#description');
     field.value = (field.value + ' ' + text).trim().slice(0, 5000);
   };
-  speech.onerror = event => { if (session === state.captureSession) showError('#form-error', 'Dikte terhenti (' + event.error + '). Periksa izin mikrofon dan koneksi internet.'); };
-  speech.onend = () => { if (recognition === speech) { recognition = null; $('#dictate').textContent = 'Dikte catatan'; } };
-  try { recognition.start(); $('#dictate').textContent = 'Hentikan dikte'; $('#capture-status').textContent = 'Mendengarkan. Ucapkan instruksi tugas, lalu klik Hentikan dikte. Layanan browser dapat mengirim suara untuk pengenalan.'; }
-  catch (error) { recognition = null; showError('#form-error', 'Dikte belum dapat dimulai. Coba lagi.'); }
+  speech.onerror = event => {
+    hadError = true;
+    if (session === state.captureSession) {
+      setCaptureStatus('Dikte gagal. Catatan tetap bisa diketik.');
+      showError('#form-error', 'Dikte terhenti (' + event.error + '). Periksa izin mikrofon dan koneksi internet.');
+    }
+  };
+  speech.onend = () => {
+    if (recognition === speech) {
+      recognition = null;
+      $('#dictate').textContent = 'Dikte catatan';
+      if (session === state.captureSession && !hadError) setCaptureStatus('Dikte selesai. Catatan siap disimpan.');
+    }
+  };
+  try {
+    recognition.start();
+    $('#dictate').textContent = 'Hentikan dikte';
+    setCaptureStatus('Mendengarkan. Ucapkan instruksi tugas, lalu klik Hentikan dikte. Layanan browser dapat mengirim suara untuk pengenalan.', true);
+  }
+  catch (error) { recognition = null; setCaptureStatus('Dikte belum dapat dimulai. Catatan tetap bisa diketik.'); showError('#form-error', 'Dikte belum dapat dimulai. Coba lagi.'); }
 });
 $('#alarm-toggle').addEventListener('click', async () => {
   $('#alarm-toggle').disabled = true;
@@ -382,7 +510,13 @@ async function toggleDemo() {
 }
 $('#load-demo').addEventListener('click', toggleDemo);
 $('#demo-toggle').addEventListener('click', toggleDemo);
-window.addEventListener('beforeunload', () => { stopCapture(); });
+window.addEventListener('beforeunload', event => {
+  if (isDirtyDraft()) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
+window.addEventListener('pagehide', () => { stopCapture(); });
 await refresh().catch(error => {
   $('#loading').hidden = true;
   showError('#global-error', isAndroid ? 'Data belum dapat dibuka. Tutup lalu buka ulang Sela Tugas. ' + error.message :
