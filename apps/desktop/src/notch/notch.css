@@ -1,0 +1,560 @@
+/* Sela Notch — Hardware-Grade Obsidian Dynamic Notch & "Jemuran Tugas" Timeline */
+
+:root {
+  --notch-bg: rgba(11, 15, 22, 0.95);
+  --notch-surface: rgba(24, 33, 47, 0.78);
+  --notch-surface-hover: rgba(31, 43, 60, 0.92);
+  --notch-border: rgba(226, 240, 255, 0.12);
+  --notch-rail: rgba(148, 179, 209, 0.24);
+  --notch-ink: #f1f6fc;
+  --notch-ink-soft: #9bb1c7;
+  --notch-accent: #2dd4bf;
+  --notch-accent-ink: #05201e;
+  --notch-urgent: #fb7185;
+  --notch-warning: #fbbf24;
+  --notch-calm: #34d399;
+  --notch-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  color: var(--notch-ink);
+  user-select: none;
+}
+
+.sela-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.notch-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.notch-shell {
+  background: var(--notch-bg);
+  border: 1px solid var(--notch-border);
+  border-top: 0;
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 42px -14px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  transition:
+    width 240ms var(--notch-ease),
+    height 240ms var(--notch-ease),
+    border-radius 240ms var(--notch-ease);
+}
+
+.notch-shell--idle {
+  width: 240px;
+  height: 32px;
+  border-radius: 0 0 18px 18px;
+}
+
+.notch-shell--expanded {
+  width: 740px;
+  max-width: 100vw;
+  height: 290px;
+  border-radius: 0 0 26px 26px;
+}
+
+.notch-idle-pill {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.85rem;
+  background: transparent;
+  border: 0;
+  color: var(--notch-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notch-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.notch-dot--urgent {
+  background: var(--notch-urgent);
+  box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.22);
+}
+
+.notch-dot--warning {
+  background: var(--notch-warning);
+}
+
+.notch-dot--calm,
+.notch-dot--active {
+  background: var(--notch-accent);
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22);
+}
+
+.notch-idle-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notch-idle-clock,
+.notch-idle-meta {
+  flex-shrink: 0;
+  color: var(--notch-ink-soft);
+  font-size: 0.72rem;
+}
+
+.notch-idle-clock {
+  color: var(--notch-accent);
+  font-weight: 700;
+}
+
+.notch-expanded-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0.7rem 0.95rem 0.85rem;
+  gap: 0.65rem;
+}
+
+.notch-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.notch-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.notch-brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--notch-accent);
+}
+
+.notch-quick-add {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--notch-border);
+  color: var(--notch-ink-soft);
+}
+
+.notch-quick-add:focus-within {
+  border-color: rgba(45, 212, 191, 0.55);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.notch-quick-add input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--notch-ink);
+  font-size: 0.78rem;
+  user-select: text;
+}
+
+.notch-quick-add input::placeholder {
+  color: var(--notch-ink-soft);
+}
+
+.notch-submit-btn {
+  padding: 0.18rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--notch-accent);
+  color: var(--notch-accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notch-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.notch-web-link,
+.notch-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  height: 28px;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--notch-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--notch-ink-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.notch-web-link:hover,
+.notch-collapse-btn:hover {
+  color: var(--notch-ink);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+/* Clothesline ("Jemuran Tugas") */
+.notch-timeline-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.notch-clothesline-rail {
+  position: absolute;
+  top: 10px;
+  left: 0.25rem;
+  right: 0.25rem;
+  height: 2px;
+  background: var(--notch-rail);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.notch-timeline-scroller {
+  display: flex;
+  gap: 0.7rem;
+  width: 100%;
+  overflow-x: auto;
+  padding: 0 0.2rem 0.2rem;
+  scrollbar-width: none;
+}
+
+.notch-timeline-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.notch-hanging-slot {
+  flex: 0 0 226px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.notch-rail-anchor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  z-index: 1;
+}
+
+.notch-rail-node {
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  border: 2px solid var(--notch-bg);
+}
+
+.notch-rail-node--urgent {
+  background: var(--notch-urgent);
+}
+
+.notch-rail-node--warning {
+  background: var(--notch-warning);
+}
+
+.notch-rail-node--calm {
+  background: var(--notch-calm);
+}
+
+.notch-day-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--notch-ink-soft);
+}
+
+.notch-suspension-cord {
+  width: 1.5px;
+  height: 10px;
+  background: var(--notch-rail);
+}
+
+.notch-card {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem 0.68rem;
+  border-radius: 15px;
+  background: var(--notch-surface);
+  border: 1px solid var(--notch-border);
+  transition: transform 160ms var(--notch-ease), background-color 160ms var(--notch-ease);
+}
+
+.notch-card:hover {
+  transform: translateY(2px);
+  background: var(--notch-surface-hover);
+}
+
+.notch-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.notch-course {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--notch-ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notch-due-pill {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.notch-due-pill--urgent {
+  background: rgba(251, 113, 133, 0.18);
+  color: var(--notch-urgent);
+}
+
+.notch-due-pill--warning {
+  background: rgba(251, 191, 36, 0.18);
+  color: var(--notch-warning);
+}
+
+.notch-due-pill--calm {
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--notch-calm);
+}
+
+.notch-card-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.28;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notch-card-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--notch-ink-soft);
+  margin-top: auto;
+}
+
+.notch-mini-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.notch-mini-progress-fill {
+  height: 100%;
+  background: var(--notch-accent);
+  border-radius: 999px;
+}
+
+.notch-card-actions {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.notch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  height: 28px;
+  padding: 0 0.6rem;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notch-btn--sela {
+  flex: 1;
+  background: var(--notch-accent);
+  color: var(--notch-accent-ink);
+}
+
+.notch-btn--done {
+  width: 30px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--notch-border);
+  color: var(--notch-ink);
+}
+
+.notch-btn--done:hover {
+  background: rgba(52, 211, 153, 0.22);
+  color: var(--notch-calm);
+}
+
+.notch-btn--subtle {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--notch-ink);
+}
+
+.notch-btn--ghost {
+  background: transparent;
+  color: var(--notch-ink-soft);
+}
+
+.notch-scroll-arrow {
+  position: absolute;
+  top: 56%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--notch-border);
+  background: rgba(11, 15, 22, 0.9);
+  color: var(--notch-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.notch-scroll-arrow--left {
+  left: -4px;
+}
+
+.notch-scroll-arrow--right {
+  right: -4px;
+}
+
+/* Mini Mode Sela panel */
+.notch-sela-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 18px;
+  background: var(--notch-surface);
+  border: 1px solid var(--notch-border);
+}
+
+.notch-sela-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.notch-sela-title {
+  margin: 0.25rem 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.notch-sela-parent {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--notch-ink-soft);
+}
+
+.notch-sela-clock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.notch-sela-clock {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--notch-accent);
+  line-height: 1;
+}
+
+.notch-sela-controls {
+  display: flex;
+  gap: 0.35rem;
+}
+
+/* Empty state */
+.notch-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+
+.notch-empty-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.notch-empty-sub {
+  margin: 0 0 0.4rem;
+  font-size: 0.76rem;
+  color: var(--notch-ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notch-shell,
+  .notch-card {
+    transition: none;
+  }
+}

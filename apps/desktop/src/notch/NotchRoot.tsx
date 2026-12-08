@@ -1,0 +1,242 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Task } from '@sela/contracts';
+import {
+  invokeSetNotchInputLock,
+  invokeSetNotchState,
+  listenNotchEvents
+} from '../ipc/notchIpc';
+import { useDesktopServices } from '../providers/DesktopServicesContext';
+import { ClotheslineTimeline } from './ClotheslineTimeline';
+import { IdlePill, type ActiveSelaSession } from './IdlePill';
+import { MiniSelaTimer } from './MiniSelaTimer';
+import { NotchQuickAdd } from './NotchQuickAdd';
+import { buildClotheslineItems, todayIsoFrom } from './timelineUtils';
+
+export interface NotchRootProps {
+  initialExpanded?: boolean;
+  now?: Date;
+}
+
+export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
+  const { sync, webAppUrl } = useDesktopServices();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [expanded, setExpanded] = useState(initialExpanded);
+  const [activeSession, setActiveSession] = useState<ActiveSelaSession | null>(null);
+  const [clockNow, setClockNow] = useState<Date>(() => now ?? new Date());
+  const quickAddRef = useRef<HTMLInputElement>(null);
+
+  const effectiveNow = now ?? clockNow;
+
+  useEffect(() => {
+    let active = true;
+    void sync.listTasks().then((list) => {
+      if (active) setTasks(list);
+    });
+    const unsub = sync.subscribe((next) => {
+      if (active) setTasks(next);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [sync]);
+
+  // Live countdown ticker when not pinned to a deterministic test clock
+  useEffect(() => {
+    if (now) return;
+    const id = window.setInterval(() => setClockNow(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, [now]);
+
+  // Mini Mode Sela 1-second ticker
+  useEffect(() => {
+    if (!activeSession || activeSession.paused) return;
+    const id = window.setInterval(() => {
+      setActiveSession((prev) => {
+        if (!prev || prev.paused) return prev;
+        if (prev.remainingSeconds <= 1) {
+          return { ...prev, remainingSeconds: 0, paused: true };
+        }
+        return { ...prev, remainingSeconds: prev.remainingSeconds - 1 };
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [activeSession?.paused, activeSession?.task.id, activeSession?.subtaskId]);
+
+  const setExpandedSynced = useCallback((next: boolean) => {
+    setExpanded(next);
+    void invokeSetNotchState(next);
+  }, []);
+
+  useEffect(() => {
+    let cleanup = () => {};
+    void listenNotchEvents({
+      onToggle: () => {
+        setExpanded((prev) => {
+          const next = !prev;
+          void invokeSetNotchState(next);
+          return next;
+        });
+      },
+      onHoverEnter: () => setExpanded(true),
+      onHoverLeave: () => setExpanded(false)
+    }).then((fn) => {
+      cleanup = fn;
+    });
+    return () => cleanup();
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && expanded) {
+        event.preventDefault();
+        setExpandedSynced(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [expanded, setExpandedSynced]);
+
+  const timelineItems = useMemo(
+    () => buildClotheslineItems(tasks, effectiveNow, 7),
+    [tasks, effectiveNow]
+  );
+
+  const handleQuickAdd = async (rawTitle: string) => {
+    const dueDate = todayIsoFrom(effectiveNow);
+    await sync.createTask({
+      title: rawTitle,
+      dueDate,
+      dueTime: '23:59',
+      status: 'active',
+      priority: 'medium',
+      estimatedMinutes: 25
+    });
+  };
+
+  const handleStartSela = (task: Task) => {
+    const nextSubtask = task.subtasks.find((s) => !s.done) ?? null;
+    const minutes = nextSubtask?.estimatedMinutes ?? Math.min(25, task.estimatedMinutes || 25);
+    setActiveSession({
+      task,
+      subtaskId: nextSubtask?.id ?? null,
+      label: nextSubtask?.title ?? task.title,
+      remainingSeconds: minutes * 60,
+      paused: false
+    });
+  };
+
+  const handleCompleteTask = async (task: Task) => {
+    await sync.updateTask({
+      id: task.id,
+      version: task.version,
+      status: 'done'
+    });
+    if (activeSession?.task.id === task.id) {
+      setActiveSession(null);
+    }
+  };
+
+  const handleFinishSelaWork = async () => {
+    if (!activeSession) return;
+    if (activeSession.subtaskId) {
+      await sync.toggleSubtask(activeSession.task.id, activeSession.subtaskId, true);
+    } else {
+      await handleCompleteTask(activeSession.task);
+    }
+    setActiveSession(null);
+  };
+
+  return (
+    <div className="notch-stage">
+      <div
+        className={`notch-shell ${expanded ? 'notch-shell--expanded' : 'notch-shell--idle'}`}
+        data-expanded={expanded ? 'true' : 'false'}
+      >
+        {!expanded ? (
+          <IdlePill
+            nearest={timelineItems[0] ?? null}
+            activeSession={activeSession}
+            onExpand={() => setExpandedSynced(true)}
+          />
+        ) : (
+          <div className="notch-expanded-body">
+            <header className="notch-header">
+              <div className="notch-brand">
+                <span className="notch-brand-dot" aria-hidden="true" />
+                <span>Sela Tugas</span>
+              </div>
+
+              <NotchQuickAdd
+                inputRef={quickAddRef}
+                onAdd={handleQuickAdd}
+                onFocusChange={(focused) => void invokeSetNotchInputLock(focused)}
+              />
+
+              <div className="notch-header-actions">
+                <a
+                  href={webAppUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="notch-web-link"
+                  title="Buka Web Dashboard"
+                >
+                  <span>Web</span>
+                  <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M6 3.5h6.5V10M12.25 3.75 4 12"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </a>
+                <button
+                  type="button"
+                  className="notch-collapse-btn"
+                  onClick={() => setExpandedSynced(false)}
+                  aria-label="Tutup Sela Notch"
+                  title="Lipat notch (Esc)"
+                >
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M4 10 8 6l4 4"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </header>
+
+            {activeSession ? (
+              <MiniSelaTimer
+                session={activeSession}
+                onTogglePause={() =>
+                  setActiveSession((prev) => (prev ? { ...prev, paused: !prev.paused } : null))
+                }
+                onAddFiveMinutes={() =>
+                  setActiveSession((prev) =>
+                    prev ? { ...prev, remainingSeconds: prev.remainingSeconds + 300 } : null
+                  )
+                }
+                onFinishWork={() => void handleFinishSelaWork()}
+                onCancel={() => setActiveSession(null)}
+              />
+            ) : (
+              <ClotheslineTimeline
+                items={timelineItems}
+                onStartSela={handleStartSela}
+                onComplete={(task) => void handleCompleteTask(task)}
+                onFocusQuickAdd={() => quickAddRef.current?.focus()}
+              />
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

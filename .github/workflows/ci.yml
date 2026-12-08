@@ -38,6 +38,33 @@ jobs:
       - name: Verify v1 baseline tests
         run: pnpm run test:v1
 
+  desktop-rust-checks:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/desktop/src-tauri
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node 24 & build desktop frontend dist
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build @sela/desktop dist for Tauri context
+        working-directory: .
+        run: |
+          npm install -g pnpm@10
+          pnpm install --frozen-lockfile
+          pnpm --filter @sela/desktop build
+      - name: Run Rust unit tests (Sela Notch & Adaptive Alarm)
+        run: cargo test --lib -- --nocapture
+      - name: Check Tauri v2 Windows compilation
+        run: cargo check
+
   android-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 25
