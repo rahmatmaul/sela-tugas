@@ -18,7 +18,7 @@ export interface NotchRootProps {
 }
 
 export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
-  const { sync, webAppUrl } = useDesktopServices();
+  const { sync, alarmBridge, webAppUrl } = useDesktopServices();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [expanded, setExpanded] = useState(initialExpanded);
   const [activeSession, setActiveSession] = useState<ActiveSelaSession | null>(null);
@@ -27,19 +27,42 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
 
   const effectiveNow = now ?? clockNow;
 
+  // Zero-click auto-sync helper: runs on boot, realtime push from HP,
+  // laptop wake-from-sleep, and Wi-Fi reconnect without requiring any manual button.
+  const refreshFromSync = useCallback(async () => {
+    const [list, pendingActions] = await Promise.all([
+      sync.listTasks(),
+      alarmBridge.drainPendingActions()
+    ]);
+    setTasks(list);
+    for (const pending of pendingActions) {
+      const target = list.find((t) => t.id === pending.taskId);
+      if (!target) continue;
+      if (pending.action === 'mark_done' && target.status !== 'done') {
+        await sync.updateTask({ id: target.id, version: target.version, status: 'done' });
+      } else if (pending.action === 'snooze_2h') {
+        const snoozeUntil = new Date(Date.parse(pending.triggeredAt) + 2 * 60 * 60 * 1000).toISOString();
+        await sync.updateTask({ id: target.id, version: target.version, snoozedUntil: snoozeUntil });
+      }
+    }
+  }, [sync, alarmBridge]);
+
   useEffect(() => {
     let active = true;
-    void sync.listTasks().then((list) => {
-      if (active) setTasks(list);
-    });
+    void refreshFromSync();
     const unsub = sync.subscribe((next) => {
       if (active) setTasks(next);
     });
+    const handleOnline = () => {
+      if (active) void refreshFromSync();
+    };
+    window.addEventListener('online', handleOnline);
     return () => {
       active = false;
       unsub();
+      window.removeEventListener('online', handleOnline);
     };
-  }, [sync]);
+  }, [sync, refreshFromSync]);
 
   // Live countdown ticker when not pinned to a deterministic test clock
   useEffect(() => {
@@ -79,12 +102,15 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
         });
       },
       onHoverEnter: () => setExpanded(true),
-      onHoverLeave: () => setExpanded(false)
+      onHoverLeave: () => setExpanded(false),
+      onWakeSync: () => {
+        void refreshFromSync();
+      }
     }).then((fn) => {
       cleanup = fn;
     });
     return () => cleanup();
-  }, []);
+  }, [refreshFromSync]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -162,7 +188,7 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
         ) : (
           <div className="notch-expanded-body">
             <header className="notch-header">
-              <div className="notch-brand">
+              <div className="notch-brand" title="Sinkron otomatis aktif — data HP langsung masuk">
                 <span className="notch-brand-dot" aria-hidden="true" />
                 <span>Sela Tugas</span>
               </div>

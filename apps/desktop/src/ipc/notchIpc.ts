@@ -44,15 +44,18 @@ export async function listenNotchEvents(handlers: {
   onToggle: () => void;
   onHoverEnter: () => void;
   onHoverLeave: () => void;
+  onWakeSync?: () => void;
 }): Promise<() => void> {
   if (!isTauriRuntime()) return () => {};
   const { listen } = await import('@tauri-apps/api/event');
   const unlistenToggle = await listen('notch://toggle', handlers.onToggle);
   const unlistenEnter = await listen('notch://hover-enter', handlers.onHoverEnter);
   const unlistenLeave = await listen('notch://hover-leave', handlers.onHoverLeave);
+  const unlistenWake = await listen('notch://wake-sync', () => handlers.onWakeSync?.());
   return () => {
     unlistenToggle();
     unlistenEnter();
     unlistenLeave();
+    unlistenWake();
   };
 }
