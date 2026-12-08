@@ -14,9 +14,10 @@ Sebelum menulis kode pada issue mana pun, baca berurutan:
 
 | Pemilik | GitHub | Branch Fitur | Folder Eksklusif (BOLEH) | Folder Terlarang (DILARANG) |
 | --- | --- | --- | --- | --- |
-| **Maulana (SPM)** | `@rahmatmaul` | `feat/v2-foundation`, `feat/v2-maulana-notch` | M0: root, `packages/contracts/**`, `packages/ui/**`, `docs/specs/**`, `.github/**` · M1: `apps/desktop/**`, `docs/qa/desktop/**` | Di M1 tidak menyentuh `apps/web/**`, `packages/core/**`, `supabase/**`, `android/**` |
-| **Robby** | `@Maghrobby` | `feat/v2-robby-web` | `apps/web/**`, `docs/qa/ui/**` | `packages/contracts/**`, `packages/ui/**`, `packages/core/**`, `apps/desktop/**`, `supabase/**`, `android/**` |
-| **Noval** | `@ramadhannouval5-dev` | `feat/v2-noval-core`, `feat/v2-noval-android` | `packages/core/**`, `supabase/**`, `android/**`, `docs/qa/core/**`, `docs/qa/android/**` | `packages/contracts/**`, `packages/ui/**`, `apps/web/**`, `apps/desktop/**` |
+| **Maulana (SPM)** | `@rahmatmaul` | `feat/v2-foundation`, `feat/v2-maulana-notch` | M0: root, `packages/contracts/**`, `packages/ui/**`, `docs/specs/**`, `.github/**` · M1: `apps/desktop/**`, `docs/qa/desktop/**` | Di M1 tidak menyentuh `apps/web/**`, `packages/core/**`, `packages/export/**`, `supabase/**`, `android/**` |
+| **Robby** | `@Maghrobby` | `feat/v2-robby-web` | `apps/web/**`, `docs/qa/ui/**` | `packages/contracts/**`, `packages/ui/**`, `packages/core/**`, `packages/export/**`, `apps/desktop/**`, `supabase/**`, `android/**` |
+| **Noval** | `@ramadhannouval5-dev` | `feat/v2-noval-core` | `packages/core/**`, `supabase/**`, `docs/qa/core/**` | `packages/contracts/**`, `packages/ui/**`, `packages/export/**`, `apps/web/**`, `apps/desktop/**`, `android/**` |
+| **Rizki** | `@muhamadrizki-m` | `feat/v2-rizki-android`, `feat/v2-rizki-export` | `android/**`, `packages/export/**`, `docs/qa/android/**`, `docs/qa/export/**` | `packages/contracts/**`, `packages/ui/**`, `packages/core/**`, `apps/web/**`, `apps/desktop/**`, `supabase/**` |
 
 - **JANGAN menyentuh branch `main`!** Seluruh branch fitur dibuat dari `v2/main` dan PR ditargetkan ke `v2/main`.
 - **DILARANG mengedit folder jalur partner** atau mengubah `@sela/contracts` / `@sela/ui` dari branch M1 tanpa kesepakatan SPM di Issue `#10`.
