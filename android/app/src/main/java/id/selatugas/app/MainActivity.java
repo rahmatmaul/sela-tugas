@@ -22,6 +22,7 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,6 +38,7 @@ public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView webView;
     private MobileApi api;
+    private SharedPayloadStore sharedPayloadStore;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest audioPermission;
     private String speechRequest;
@@ -47,19 +49,21 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         api = new MobileApi(this);
+        sharedPayloadStore = new SharedPayloadStore(this);
         webView = new WebView(this);
         webView.setBackgroundColor(0xfffaf9f4);
         WebSettings settings = webView.getSettings();
         // Only packaged local HTML can navigate inside this WebView.
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(false);
+        settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(true);
         webView.addJavascriptInterface(new Bridge(), "SelaAndroid");
+        webView.addJavascriptInterface(new BridgeV2(), "SelaAndroidV2");
         webView.setWebViewClient(new LocalContent());
         webView.setWebChromeClient(new BrowserChrome());
         if (Build.VERSION.SDK_INT >= 30) {
@@ -71,7 +75,42 @@ public final class MainActivity extends Activity {
             });
         }
         setContentView(webView);
-        webView.loadUrl("https://" + HOST + "/");
+        handleShareIntent(getIntent());
+        loadV2BundleOrFallback();
+    }
+
+    private void loadV2BundleOrFallback() {
+        try (InputStream ignored = getAssets().open("web/index.html")) {
+            webView.loadUrl("file:///android_asset/web/index.html");
+        } catch (IOException missingBundle) {
+            String html = "<!doctype html><html lang=\"id\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Sela Tugas</title>" +
+                "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f7f2;color:#173c36;font:16px system-ui,sans-serif}main{max-width:30rem;padding:2rem}h1{font-size:1.6rem}p{line-height:1.6}</style>" +
+                "<main><h1>Sela Tugas</h1><p>Bundle Android v2 belum tersedia pada build ini. Buka aplikasi lagi setelah paket web v2 disertakan.</p></main></html>";
+            webView.loadDataWithBaseURL("https://" + HOST + "/", html, "text/html", "UTF-8", null);
+        }
+    }
+
+    private void handleShareIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        try {
+            SharePayloadV2 payload = ShareIntakeHelper.fromIntent(this, intent);
+            if (payload != null) sharedPayloadStore.save(payload.toJson().toString());
+        } catch (ShareIntakeHelper.PhotoTooLargeException tooLarge) {
+            android.widget.Toast.makeText(this, "Foto yang dibagikan maksimal 6 MiB.", android.widget.Toast.LENGTH_LONG).show();
+            try {
+                String text = ShareIntakeHelper.textFromIntent(intent);
+                if (!text.isEmpty()) sharedPayloadStore.save(SharePayloadV2.textOnly(text).toJson().toString());
+            } catch (Exception error) { android.util.Log.e("SelaTugas", "Teks berbagi tidak dapat disimpan", error); }
+        } catch (Exception error) {
+            android.util.Log.e("SelaTugas", "Konten berbagi tidak dapat dibaca", error);
+            android.widget.Toast.makeText(this, "Konten yang dibagikan belum dapat dibaca.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShareIntent(intent);
     }
 
     @Override protected void onResume() {
@@ -79,6 +118,7 @@ public final class MainActivity extends Activity {
         worker.execute(() -> {
             try { ReminderScheduler.schedule(this); }
             catch (Exception error) { android.util.Log.e("SelaTugas", "Scheduling failed", error); }
+            AlarmBridgeV2.reschedule(this);
             AndroidAnalytics.flush(this);
         });
     }
@@ -114,6 +154,45 @@ public final class MainActivity extends Activity {
                         runOnUiThread(() -> requestNotifications(id, execute));
                     else execute.run();
                 } catch (Exception error) { reply(id, null, message(error)); }
+            });
+        }
+    }
+
+    public final class BridgeV2 {
+        @JavascriptInterface public void syncAlarms(String alarmsJson) {
+            worker.execute(() -> {
+                try { AlarmBridgeV2.syncAlarms(MainActivity.this, alarmsJson); }
+                catch (Exception error) { android.util.Log.e("SelaTugas", "Jadwal alarm v2 tidak valid", error); }
+            });
+        }
+
+        @JavascriptInterface public void previewTone(String tone) {
+            runOnUiThread(() -> {
+                try { AlarmBridgeV2.previewTone(MainActivity.this, tone); }
+                catch (Exception error) { android.util.Log.e("SelaTugas", "Nada alarm v2 tidak dapat diputar", error); }
+            });
+        }
+
+        @JavascriptInterface public String drainPendingActions() {
+            try { return AlarmBridgeV2.drainPendingActions(MainActivity.this); }
+            catch (Exception error) {
+                android.util.Log.e("SelaTugas", "Aksi notifikasi v2 tidak dapat dibaca", error);
+                return "[]";
+            }
+        }
+
+        @JavascriptInterface public String consumeSharedPayload() {
+            try { return sharedPayloadStore.consume(); }
+            catch (Exception error) {
+                android.util.Log.e("SelaTugas", "Konten berbagi tidak dapat dikonsumsi", error);
+                return null;
+            }
+        }
+
+        @JavascriptInterface public void updateWidgetSummary(String summaryJson) {
+            worker.execute(() -> {
+                try { AlarmBridgeV2.updateWidgetSummary(MainActivity.this, summaryJson); }
+                catch (Exception error) { android.util.Log.e("SelaTugas", "Ringkasan widget tidak valid", error); }
             });
         }
     }
@@ -175,6 +254,7 @@ public final class MainActivity extends Activity {
 
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
+            if ("file".equals(url.getScheme()) && url.getPath() != null && url.getPath().startsWith("/android_asset/web/")) return false;
             if ("https".equals(url.getScheme()) && HOST.equals(url.getHost())) return false;
             if ("https".equals(url.getScheme()) || "http".equals(url.getScheme())) {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
@@ -269,6 +349,7 @@ public final class MainActivity extends Activity {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         if (audioPermission != null) audioPermission.deny();
         webView.removeJavascriptInterface("SelaAndroid");
+        webView.removeJavascriptInterface("SelaAndroidV2");
         webView.destroy();
         worker.shutdown();
         super.onDestroy();

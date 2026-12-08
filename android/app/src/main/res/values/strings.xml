@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_description">Tenggat terdekat dan progres tugas.</string>
+    <string name="widget_empty_title">Tidak ada tenggat mendesak</string>
+    <string name="widget_empty_body">Tugas aktif akan muncul di sini.</string>
+    <string name="widget_due_empty">Belum ada tenggat</string>
+    <string name="widget_active_count_zero">0 tugas aktif</string>
+    <string name="widget_progress_zero">0%% selesai</string>
+    <string name="widget_progress">%1$d%% selesai</string>
+    <string name="widget_accessibility_empty">Tidak ada tenggat mendesak. Ketuk untuk membuka Sela Tugas.</string>
+    <string name="widget_accessibility_summary">%1$s, %2$s, tenggat %3$s. Ketuk untuk membuka Sela Tugas.</string>
+    <plurals name="widget_active_count">
+        <item quantity="one">%1$d tugas aktif</item>
+        <item quantity="other">%1$d tugas aktif</item>
+    </plurals>
+</resources>
