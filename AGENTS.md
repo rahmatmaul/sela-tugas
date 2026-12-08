@@ -1,25 +1,38 @@
-# Sela Tugas: panduan agen pengembangan
+# Sela Tugas v2.0 — Panduan Agen Pengembangan (AI-Ready)
 
-## Konteks kerja
+Dokumen ini adalah aturan baku untuk seluruh pengembang dan AI coding agent yang mengerjakan **Sela Tugas v2.0** pada branch `v2/main`.
 
-Baca issue yang ditugaskan, `CONTRIBUTING.md`, `docs/contracts/v1-api.md` dan rancangan/rencana versi 1.1 sebelum mengubah aplikasi. GitHub issue #1 adalah koordinasi pekerjaan terbaru. Dokumen presentasi November menjelaskan versi demo sebelumnya.
+## 1. Sumber Kebenaran Wajib Baca
 
-## Pemilik area versi 1.1
+Sebelum menulis kode pada issue mana pun, baca berurutan:
+1. Issue GitHub yang ditugaskan (`#10` adalah Master Roadmap & Timeline).
+2. `docs/specs/v2.0-sela-tugas-design.md` (arsitektur & keputusan desain).
+3. `docs/DESIGN.md` (aturan visual Liquid Glass anti-slop).
+4. `packages/contracts/src/` (kontrak tipe data, Zod schema, `SyncAdapter`, `AuthAdapter`, `NativeAlarmBridge`).
 
-- Robby / Maghrobby: branch `feat/robby-v1.1-ui`, issue #2 dan #3, file `public/` dan bukti/checklist `qa/ui/`.
-- Maulana / rahmatmaul: branch `feat/maulana-v1.1-reminders`, issue #4 dan #5, native Android, unit tests dan CI.
-- Maulana mengoordinasikan perubahan file bersama, kontrak, rilis APK dan merge.
+## 2. Matriks Kepemilikan Folder (Aturan Keras 0-Konflik)
 
-Gunakan branch pelaksana. Catat kebutuhan menyentuh file area lain pada issue sebelum memperluas scope. Jangan menjalankan pekerjaan partner secara terselubung atau mengubah identitas git menjadi identitas partner.
+| Pemilik | GitHub | Branch Fitur | Folder Eksklusif (BOLEH) | Folder Terlarang (DILARANG) |
+| --- | --- | --- | --- | --- |
+| **Maulana (SPM)** | `@rahmatmaul` | `feat/v2-foundation`, `feat/v2-maulana-notch` | M0: root, `packages/contracts/**`, `packages/ui/**`, `docs/specs/**`, `.github/**` · M1: `apps/desktop/**`, `docs/qa/desktop/**` | Di M1 tidak menyentuh `apps/web/**`, `packages/core/**`, `supabase/**`, `android/**` |
+| **Robby** | `@Maghrobby` | `feat/v2-robby-web` | `apps/web/**`, `docs/qa/ui/**` | `packages/contracts/**`, `packages/ui/**`, `packages/core/**`, `apps/desktop/**`, `supabase/**`, `android/**` |
+| **Noval** | `@ramadhannouval5-dev` | `feat/v2-noval-core`, `feat/v2-noval-android` | `packages/core/**`, `supabase/**`, `android/**`, `docs/qa/core/**`, `docs/qa/android/**` | `packages/contracts/**`, `packages/ui/**`, `apps/web/**`, `apps/desktop/**` |
 
-## Kontrak yang dipertahankan
+- **JANGAN menyentuh branch `main`!** Seluruh branch fitur dibuat dari `v2/main` dan PR ditargetkan ke `v2/main`.
+- **DILARANG mengedit folder jalur partner** atau mengubah `@sela/contracts` / `@sela/ui` dari branch M1 tanpa kesepakatan SPM di Issue `#10`.
+- Selama M1, `apps/web` (Robby) dan `apps/desktop` (Maulana) wajib mengonsumsi `createMockSyncAdapter(MOCK_TASKS_V2)` dan `createMockAuthAdapter()` dari `@sela/contracts` — dilarang meng-import langsung dari `@sela/core` sebelum Phase 2 (`#19`).
 
-Tetap gunakan stack yang ada, schema SQLite, payload/version tugas, bridge SelaAndroid/SelaNativeReceive, jam 09.00 Asia/Jakarta, tahap H-3/H-2/H-1, delivery key id/due/stage, empat lampiran maksimal 6 MiB per file dan VN maksimal 60 detik. Tidak menambah cloud sync, auth, framework UI atau layanan AI berbayar dalam versi 1.1.
+## 3. Kontrak Produk yang Dipertahankan
 
-## Verifikasi dan pelaporan
+- **Batas data:** Judul `1..140` karakter (auto `"Catatan cepat"` saat `status === 'inbox'`), mata kuliah maks `100`, catatan maks `5000`, maks `4` lampiran (`<= 6 MiB`/file), VN maks `60` detik.
+- **Guest-First + Email/Password & OTP:** Aplikasi wajib bisa dipakai tanpa login (IndexedDB lokal) lalu me-merge tugas lokal saat login.
+- **Single Source of Truth Alarm:** `packages/core` menghitung `ScheduledAlarm[]` lalu mengirimkannya via `NativeAlarmBridge` ke Desktop Rust dan Android Java.
+- **Desktop Notch:** Fokus Windows 10/11, global shortcut **`Ctrl+Shift+Space`**, debounce hover `180ms`.
+- **Visual Liquid Glass Anti-Slop:** Kontras teks utama minimal WCAG AA (`>= 4.5:1`), target sentuh mobile `>= 44×44 CSS px`, hormati `prefers-reduced-motion`, dilarang memakai gradient text, eyebrow kicker di atas heading, atau emoji sebagai pengganti ikon UI.
 
-Jalankan pemeriksaan yang sesuai issue. Perubahan layout memerlukan pemeriksaan visual dan interaksi, bukan tes yang hanya menyalin CSS. Perubahan logika pengingat memerlukan kasus waktu deterministik. Rekaman dari mikrofon sintetis harus diberi keterangan. Catat perintah, hasil dan bagian yang belum diperiksa.
+## 4. Verifikasi & Aturan PR
 
-Jangan menambahkan secret, data asli atau signing key ke repo. Jangan menimpa APK distribusi pada branch fitur. Jangan menyatakan notifikasi/izin bekerja pada HP hanya karena assembleDebug atau unit test berhasil.
-
-Sertakan diff, hasil verifikasi dan issue pada PR. Maulana menentukan merge. Jangan mengubah proteksi/akses repo atau melakukan force push sebagai bagian dari penyelesaian issue fitur.
+- Jalankan test & typecheck paket masing-masing (`pnpm --filter <pkg> test && pnpm --filter <pkg> typecheck`, `cargo test` untuk Rust, `./gradlew testDebugUnitTest` untuk Android) sebelum membuka PR.
+- Perubahan UI wajib menyertakan screenshot QA pada viewport target di `docs/qa/`.
+- Jangan meng-commit secret, `.env.local`, API key Supabase production, atau signing key.
+- Setiap PR mencantumkan `Refs #10` dan `Closes #<nomor-issue>`. Maulana (`@rahmatmaul`) menentukan merge ke `v2/main` dan rilis ke `main`.

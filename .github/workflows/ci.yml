@@ -2,9 +2,9 @@ name: Sela Tugas CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, v2/main]
   push:
-    branches: [main]
+    branches: [main, v2/main]
 
 permissions:
   contents: read
@@ -14,9 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  node-tests:
+  monorepo-checks:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,8 +27,16 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Test desktop backend
-        run: npm test
+      - name: Set up pnpm
+        run: npm install -g pnpm@10
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck v2 packages
+        run: pnpm typecheck
+      - name: Run v2 package unit tests
+        run: pnpm test
+      - name: Verify v1 baseline tests
+        run: pnpm run test:v1
 
   android-checks:
     runs-on: ubuntu-latest

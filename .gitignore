@@ -1,4 +1,13 @@
-data/
 node_modules/
+data/
+dist/
+build/
+.env
 .env.local
-.hallmark/
+*.tsbuildinfo
+apps/desktop/src-tauri/target/
+android/local.properties
+android/.gradle/
+android/app/build/
+.DS_Store
+Thumbs.db
