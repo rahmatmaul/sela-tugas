@@ -62,8 +62,17 @@ jobs:
           pnpm --filter @sela/desktop build
       - name: Run Rust unit tests (Sela Notch & Adaptive Alarm)
         run: cargo test --lib -- --nocapture
-      - name: Check Tauri v2 Windows compilation
-        run: cargo check
+      - name: Build native Windows Sela Notch executable (release)
+        run: cargo build --release
+      - name: Upload native Windows Sela Notch preview binary
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sela-notch-windows-${{ github.sha }}
+          path: |
+            apps/desktop/src-tauri/target/release/sela-tugas-desktop.exe
+            apps/desktop/src-tauri/assets/tones/*.wav
+          if-no-files-found: error
+          retention-days: 14
 
   android-checks:
     runs-on: ubuntu-latest

@@ -9,13 +9,30 @@ use chrono::Utc;
 use hover_watcher::{read_cursor_position, HoverConfig, HoverStateMachine, HoverTransition};
 use notch_window::{compute_top_center_placement, MonitorGeometry};
 use pending_actions::{NativePendingAction, PendingActionStore};
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State};
-use tauri_plugin_autostart::MacosLauncher;
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
+
+const SLEEP_RESUME_THRESHOLD_MS: u64 = 45_000;
+
+pub fn detect_sleep_resume(prev_tick_ms: u64, now_ms: u64) -> bool {
+    now_ms.saturating_sub(prev_tick_ms) >= SLEEP_RESUME_THRESHOLD_MS
+}
+
+pub fn ensure_first_run_autostart_marker(data_dir: &Path) -> bool {
+    let marker = data_dir.join("autostart-initialized");
+    if marker.exists() {
+        return false;
+    }
+    let _ = fs::create_dir_all(data_dir);
+    let _ = fs::write(&marker, "enabled-on-first-run\n");
+    true
+}
 
 pub struct DesktopAppState {
     pub hover: Arc<Mutex<HoverStateMachine>>,
@@ -187,25 +204,34 @@ fn spawn_background_watchers(
         }
     });
 
-    // 2. Adaptive desktop alarm checker (polls every 15s even when notch is idle)
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_secs(15));
-        let due = alarms
-            .lock()
-            .ok()
-            .and_then(|mut eng| eng.evaluate_due(current_epoch_ms() as i64).ok())
-            .unwrap_or_default();
+    // 2. Adaptive desktop alarm checker + sleep/resume auto-sync detector (polls every 15s)
+    std::thread::spawn(move || {
+        let mut last_tick_ms = current_epoch_ms();
+        loop {
+            std::thread::sleep(Duration::from_secs(15));
+            let now_ms = current_epoch_ms();
+            if detect_sleep_resume(last_tick_ms, now_ms) {
+                let _ = app.emit("notch://wake-sync", ());
+            }
+            last_tick_ms = now_ms;
 
-        for alarm in due {
-            let wav_path = tones_dir.join(tone_filename(&alarm.tone));
-            let _ = play_wav_file(&wav_path);
-            let _ = app
-                .notification()
-                .builder()
-                .title(&alarm.title)
-                .body(&alarm.body)
-                .show();
-            let _ = app.emit("notch://alarm-fired", &alarm);
+            let due = alarms
+                .lock()
+                .ok()
+                .and_then(|mut eng| eng.evaluate_due(now_ms as i64).ok())
+                .unwrap_or_default();
+
+            for alarm in due {
+                let wav_path = tones_dir.join(tone_filename(&alarm.tone));
+                let _ = play_wav_file(&wav_path);
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title(&alarm.title)
+                    .body(&alarm.body)
+                    .show();
+                let _ = app.emit("notch://alarm-fired", &alarm);
+            }
         }
     });
 }
@@ -229,6 +255,21 @@ pub fn run() {
                 })
                 .build(),
         )
+        .on_window_event(|window, event| {
+            // Guard anti-close: Alt+F4 or window close only collapses the notch to idle.
+            // Hard quit is ONLY allowed via System Tray -> "Keluar Sela Tugas".
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let app = window.app_handle();
+                if let Some(state) = app.try_state::<DesktopAppState>() {
+                    if let Ok(mut hover) = state.hover.lock() {
+                        hover.set_expanded(false);
+                    }
+                }
+                let _ = apply_notch_geometry(app, false);
+                let _ = app.emit("notch://hover-leave", ());
+            }
+        })
         .setup(|app| {
             let handle = app.handle().clone();
             let data_dir = app
@@ -240,6 +281,12 @@ pub fn run() {
                 .resource_dir()
                 .map(|r| r.join("assets").join("tones"))
                 .unwrap_or_else(|_| PathBuf::from("assets/tones"));
+
+            // Auto-enable Windows startup automatically on first launch so Notch
+            // reappears automatically after laptop boot/restart.
+            if ensure_first_run_autostart_marker(&data_dir) {
+                let _ = app.autolaunch().enable();
+            }
 
             let hover = Arc::new(Mutex::new(HoverStateMachine::new(HoverConfig::default())));
             let alarms = Arc::new(Mutex::new(AlarmEngine::load_or_create(
@@ -256,14 +303,15 @@ pub fn run() {
                 tones_dir: tones_dir.clone(),
             });
 
-            // Position notch precisely at top-center on startup
+            // Position notch precisely at top-center on startup & trigger initial sync
             let _ = apply_notch_geometry(&handle, false);
+            let _ = handle.emit("notch://wake-sync", ());
 
             // Register global shortcut Ctrl+Shift+Space (safe from Windows Alt+Space)
             let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
             let _ = app.global_shortcut().register(shortcut);
 
-            // Setup Windows System Tray
+            // Setup Windows System Tray (contains Hard Quit)
             let _ = tray::setup_tray(&handle);
 
             // Start background hover & adaptive alarm watchers
@@ -281,4 +329,27 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("Gagal menjalankan Sela Tugas Desktop");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_laptop_sleep_resume_jump_for_auto_sync() {
+        assert!(!detect_sleep_resume(10_000, 25_000)); // normal 15s tick
+        assert!(detect_sleep_resume(10_000, 60_000)); // 50s jump -> woke from sleep
+    }
+
+    #[test]
+    fn enables_autostart_once_on_first_run_only() {
+        let dir = std::env::temp_dir().join(format!("sela-autostart-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+
+        assert!(ensure_first_run_autostart_marker(&dir));
+        // Second launch respects user's tray toggle and does not force re-enable
+        assert!(!ensure_first_run_autostart_marker(&dir));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

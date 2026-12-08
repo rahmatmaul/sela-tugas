@@ -1,6 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { MOCK_TASKS_V2 } from '@sela/contracts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  MOCK_TASKS_V2,
+  createMockAlarmBridge,
+  createMockAuthAdapter,
+  createMockSyncAdapter
+} from '@sela/contracts';
 import { NotchRoot } from '../src/notch/NotchRoot';
 import { DesktopServicesProvider } from '../src/providers/DesktopServicesContext';
 
@@ -104,5 +109,44 @@ describe('Sela Notch — Jemuran Tugas UI', () => {
     );
 
     expect(await screen.findByText('Sela lu lapang minggu ini.')).toBeTruthy();
+  });
+
+  it('auto-syncs incoming tasks from HP in realtime and re-syncs automatically on network reconnect', async () => {
+    const sync = createMockSyncAdapter(MOCK_TASKS_V2);
+    const listSpy = vi.spyOn(sync, 'listTasks');
+    const services = {
+      sync,
+      auth: createMockAuthAdapter(),
+      alarmBridge: createMockAlarmBridge(),
+      webAppUrl: 'http://127.0.0.1:4317'
+    };
+
+    render(
+      <DesktopServicesProvider services={services}>
+        <NotchRoot initialExpanded now={FIXED_NOW} />
+      </DesktopServicesProvider>
+    );
+
+    await screen.findAllByRole('article');
+    const initialCalls = listSpy.mock.calls.length;
+
+    // Simulate a task pushed remotely from HP without clicking any sync button
+    await sync.createTask({
+      title: 'Tugas dikirim otomatis dari HP',
+      course: 'Mobile Dev',
+      dueDate: '2026-12-08',
+      dueTime: '21:00',
+      status: 'active'
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Tugas dikirim otomatis dari HP')).toBeTruthy();
+    });
+
+    // Simulate laptop waking / Wi-Fi reconnecting -> triggers automatic background sync
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => {
+      expect(listSpy.mock.calls.length).toBeGreaterThan(initialCalls);
+    });
   });
 });
