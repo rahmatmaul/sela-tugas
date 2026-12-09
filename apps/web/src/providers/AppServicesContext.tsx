@@ -9,12 +9,9 @@ import {
   type SyncAdapter,
   type Task
 } from '@sela/contracts';
+import { createSupabaseAuthAdapter, createSupabaseSyncAdapter } from '@sela/core';
+import { createAndroidAlarmBridge, hasAndroidBridgeV2 } from '../bridges/androidAlarmBridge';
 
-/**
- * Registry pratinjau lampiran di sisi klien (object URL foto/VN).
- * `SyncAdapter` mock hanya menyimpan metadata, jadi blob disimpan di memori
- * browser agar foto/VN bisa dipratinjau. Pada M2 diganti `publicUrl` Supabase.
- */
 export interface AttachmentPreviewStore {
   get(attachmentId: string): string | undefined;
   set(attachmentId: string, blob: Blob): string | undefined;
@@ -27,6 +24,7 @@ export interface AppServices {
   alarmBridge: NativeAlarmBridge;
   previews: AttachmentPreviewStore;
   now: () => Date;
+  cloudConfigured: boolean;
 }
 
 export function createPreviewStore(): AttachmentPreviewStore {
@@ -48,20 +46,46 @@ export function createPreviewStore(): AttachmentPreviewStore {
   };
 }
 
+function readSupabaseConfig(): { supabaseUrl: string; supabaseAnonKey: string } | null {
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const supabaseUrl = env?.VITE_SUPABASE_URL?.trim();
+  const supabaseAnonKey = env?.VITE_SUPABASE_ANON_KEY?.trim();
+  if (!supabaseUrl || !supabaseAnonKey) return null;
+  return { supabaseUrl, supabaseAnonKey };
+}
+
 /**
- * M1: membungkus `createMockSyncAdapter(MOCK_TASKS_V2)` dan `createMockAuthAdapter()`
- * dari `@sela/contracts`. Dilarang meng-import `@sela/core` sebelum Phase 2 (#19).
+ * M2 (#19): Menghubungkan UI ke Live `@sela/core` (Supabase + IndexedDB offline-first)
+ * saat `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` tersedia, serta otomatis
+ * memakai `window.SelaAndroidV2` saat berjalan di dalam Android WebView.
  */
 export function createDefaultAppServices(
   seedTasks: Task[] = MOCK_TASKS_V2,
   now: () => Date = () => new Date()
 ): AppServices {
+  const supabaseConfig = readSupabaseConfig();
+  const alarmBridge = hasAndroidBridgeV2()
+    ? createAndroidAlarmBridge()
+    : createMockAlarmBridge();
+
+  if (supabaseConfig) {
+    return {
+      sync: createSupabaseSyncAdapter(supabaseConfig),
+      auth: createSupabaseAuthAdapter(supabaseConfig),
+      alarmBridge,
+      previews: createPreviewStore(),
+      now,
+      cloudConfigured: true
+    };
+  }
+
   return {
     sync: createMockSyncAdapter(seedTasks),
     auth: createMockAuthAdapter(),
-    alarmBridge: createMockAlarmBridge(),
+    alarmBridge,
     previews: createPreviewStore(),
-    now
+    now,
+    cloudConfigured: false
   };
 }
 

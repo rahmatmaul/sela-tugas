@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@sela/contracts": "workspace:*",
+    "@sela/core": "workspace:*",
     "@sela/ui": "workspace:*",
     "@tauri-apps/api": "^2.5.0",
     "react": "^19.0.0",

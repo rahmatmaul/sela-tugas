@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Task } from '@sela/contracts';
+import { computeScheduledAlarms, parseIndonesianTaskInput } from '@sela/core';
 import {
   invokeSetNotchInputLock,
   invokeSetNotchState,
@@ -30,11 +31,13 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
   // Zero-click auto-sync helper: runs on boot, realtime push from HP,
   // laptop wake-from-sleep, and Wi-Fi reconnect without requiring any manual button.
   const refreshFromSync = useCallback(async () => {
-    const [list, pendingActions] = await Promise.all([
+    const [list, settings, pendingActions] = await Promise.all([
       sync.listTasks(),
+      sync.getSettings(),
       alarmBridge.drainPendingActions()
     ]);
     setTasks(list);
+    void alarmBridge.syncAlarms(computeScheduledAlarms(list, settings, effectiveNow));
     for (const pending of pendingActions) {
       const target = list.find((t) => t.id === pending.taskId);
       if (!target) continue;
@@ -45,7 +48,7 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
         await sync.updateTask({ id: target.id, version: target.version, snoozedUntil: snoozeUntil });
       }
     }
-  }, [sync, alarmBridge]);
+  }, [sync, alarmBridge, effectiveNow]);
 
   useEffect(() => {
     let active = true;
@@ -128,16 +131,20 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
     [tasks, effectiveNow]
   );
 
-  const handleQuickAdd = async (rawTitle: string) => {
-    const dueDate = todayIsoFrom(effectiveNow);
+  const handleQuickAdd = async (rawTitle: string): Promise<void> => {
+    const parsed = parseIndonesianTaskInput(rawTitle, effectiveNow);
+    const dueDate = parsed.dueDate ?? todayIsoFrom(effectiveNow);
     await sync.createTask({
-      title: rawTitle,
+      title: parsed.title,
+      course: parsed.course,
       dueDate,
-      dueTime: '23:59',
+      dueTime: parsed.dueTime ?? '23:59',
       status: 'active',
-      priority: 'medium',
-      estimatedMinutes: 25
+      priority: parsed.priority,
+      estimatedMinutes: parsed.estimatedMinutes
     });
+    const [nextTasks, settings] = await Promise.all([sync.listTasks(), sync.getSettings()]);
+    void alarmBridge.syncAlarms(computeScheduledAlarms(nextTasks, settings, effectiveNow));
   };
 
   const handleStartSela = (task: Task) => {

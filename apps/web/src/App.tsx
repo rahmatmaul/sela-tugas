@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FloatingDock, TouchButton, type FloatingDockItem } from '@sela/ui';
 import type { Task, ThemeMode } from '@sela/contracts';
+import { computeScheduledAlarms, parseIndonesianTaskInput } from '@sela/core';
+import {
+  consumeAndroidSharedPayload,
+  syncAndroidWidgetSummary
+} from './bridges/androidAlarmBridge';
 import { useAppServices } from './providers/AppServicesContext';
 import { useMediaQuery, useSession, useSettings, useTasks } from './hooks/useAppData';
 import { applyTheme, readStoredTheme } from './lib/theme';
@@ -40,7 +45,7 @@ function readThemeOverride(): ThemeMode | null {
 }
 
 export function App({ initialTab = 'focus' }: AppProps) {
-  const { now } = useAppServices();
+  const { sync, alarmBridge, now } = useAppServices();
   const { tasks } = useTasks();
   const { settings, update: updateSettings } = useSettings();
   const session = useSession();
@@ -100,6 +105,83 @@ export function App({ initialTab = 'focus' }: AppProps) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // M2 (#19): Push computed adaptive alarms & widget summary to native bridge
+  useEffect(() => {
+    if (!settings) return;
+    const alarms = computeScheduledAlarms(tasks, settings, now());
+    void alarmBridge.syncAlarms(alarms);
+    syncAndroidWidgetSummary(tasks);
+  }, [tasks, settings, alarmBridge, now]);
+
+  // M2 (#19): Drain headless notification actions (Snooze 2h / Done) & Android Share-from-WA
+  useEffect(() => {
+    const syncNativeIntake = async () => {
+      const pendingActions = await alarmBridge.drainPendingActions();
+      if (pendingActions.length > 0) {
+        const current = await sync.listTasks();
+        for (const item of pendingActions) {
+          const target = current.find((t) => t.id === item.taskId);
+          if (!target) continue;
+          if (item.action === 'mark_done' && target.status !== 'done') {
+            await sync.updateTask({ id: target.id, version: target.version, status: 'done' });
+          } else if (item.action === 'snooze_2h') {
+            const snoozedUntil = new Date(
+              Date.parse(item.triggeredAt) + 2 * 60 * 60 * 1000
+            ).toISOString();
+            await sync.updateTask({ id: target.id, version: target.version, snoozedUntil });
+          }
+        }
+      }
+
+      const shared = consumeAndroidSharedPayload();
+      if (shared && (shared.text || shared.imageDataUrl)) {
+        const parsed = shared.text
+          ? parseIndonesianTaskInput(shared.text, now())
+          : {
+              title: 'Foto dari WhatsApp',
+              course: '',
+              dueDate: null,
+              dueTime: null,
+              priority: 'medium' as const,
+              estimatedMinutes: 25,
+              status: 'inbox' as const
+            };
+        const created = await sync.createTask({
+          title: parsed.title,
+          course: parsed.course,
+          dueDate: parsed.dueDate,
+          dueTime: parsed.dueTime,
+          priority: parsed.priority,
+          status: parsed.status,
+          estimatedMinutes: parsed.estimatedMinutes,
+          description: shared.text ?? ''
+        });
+        if (shared.imageDataUrl) {
+          try {
+            const resp = await fetch(shared.imageDataUrl);
+            const blob = await resp.blob();
+            await sync.uploadAttachment(created.id, {
+              name: shared.fileName || 'whatsapp-share.jpg',
+              mimeType: shared.mimeType || blob.type || 'image/jpeg',
+              sizeBytes: blob.size,
+              blob
+            });
+          } catch {
+            /* abaikan jika decode data URL gagal di lingkungan non-browser */
+          }
+        }
+        showNotice(`Kiriman WhatsApp disimpan: "${created.title}".`);
+      }
+    };
+
+    void syncNativeIntake();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncNativeIntake();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [alarmBridge, sync, now, showNotice]);
 
   const inboxCount = tasks.filter((t) => t.status === 'inbox').length;
   const activeTask: Task | null = activeTaskId
@@ -218,6 +300,7 @@ export function App({ initialTab = 'focus' }: AppProps) {
           )}
           {tab === 'settings' && (
             <SettingsView
+              tasks={tasks}
               settings={settings}
               onUpdateSettings={updateSettings}
               onNotice={showNotice}
