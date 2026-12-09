@@ -162,6 +162,16 @@ textarea {
   padding: 0 0.75rem;
 }
 
+@media (max-width: 420px) {
+  .palette-trigger .kbd {
+    display: none;
+  }
+
+  .palette-trigger {
+    padding: 0;
+  }
+}
+
 .palette-trigger-text,
 .desktop-capture-btn {
   display: none;
