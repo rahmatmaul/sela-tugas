@@ -1,93 +1,77 @@
-# Sela Tugas
+# Sela Tugas v2.0
 
-Aplikasi lokal untuk mencatat tugas mahasiswa dan mengingatkan tenggat dengan alarm harian. Dibangun untuk demo integrasi AI pada 18 November 2026.
+**Asisten tangkap-cepat dan eksekusi tugas lintas perangkat untuk mahasiswa** — hadir di **Web App Online (PWA)**, **Desktop Windows Native Sela Notch ("Jemuran Tugas" berbasis Rust/Tauri v2)**, dan **Android Liquid Glass APK**.
 
-## Kolaborasi update 1.1
+- **Web App Online (Langsung Buka):** https://rahmatmaul.github.io/sela-tugas/
+- **Unduh Desktop Windows `.exe` & Android `.apk`:** [GitHub Releases v2.0.0](https://github.com/rahmatmaul/sela-tugas/releases/tag/v2.0.0)
+- **Master Roadmap, Timeline & Bukti Kerja Paralel:** [Issue #10](https://github.com/rahmatmaul/sela-tugas/issues/10)
+- **Arsip Baseline Sebelumnya:** [Tag `v1.1.0`](https://github.com/rahmatmaul/sela-tugas/releases/tag/v1.1.0) *(demo lokal CRUD v1.1)*
 
-Pengembangan berikutnya direncanakan bersama Maulana (`rahmatmaul`) dan Robby (`Maghrobby`). [Issue koordinasi](https://github.com/rahmatmaul/sela-tugas/issues/1) memuat pembagian kerja. Robby menangani UI/pencatatan mobile, Maulana menangani pengingat Android, CI dan integrasi APK. Fitur 1.1 masih dalam tahap pengerjaan issue, belum dinyatakan tersedia pada APK demo saat ini.
+---
 
-Baca [panduan kontribusi](CONTRIBUTING.md), [rancangan](docs/superpowers/specs/2026-12-02-v1.1-collaboration-design.md), [rencana kerja](docs/superpowers/plans/2026-12-02-v1.1-parallel-work.md), serta petunjuk mulai untuk [Robby](docs/handoffs/robby-v1.1.md) dan [Maulana](docs/handoffs/maulana-v1.1.md). Perubahan digabung melalui PR setelah review.
+## Transformasi v1.1 → v2.0
 
-## APK Android
-
-[Unduh Sela Tugas untuk Android](downloads/SelaTugas-android-demo.apk). Buka halaman file APK, pilih Download raw file, lalu buka berkas yang diunduh dan ikuti dialog pemasangan Android. Repository bersifat public sehingga source dan APK dapat dibuka tanpa login.
-
-APK demo mendukung Android 8 atau lebih baru dengan Android System WebView yang diperbarui. Tugas dan lampiran disimpan pada HP. Aktifkan Pengingat harian dan izinkan notifikasi, lalu coba suara H-3/H-2/H-1. Perekaman VN meminta izin mikrofon. Dikte memakai layanan pengenalan suara yang tersedia di HP.
-
-Android menjadwalkan pengingat sekitar pukul 09.00 WIB, termasuk ketika layar aplikasi ditutup. Penghematan baterai dan pengaturan notifikasi perangkat dapat memengaruhi waktu serta suara. Setelah HP dihidupkan ulang, jadwal dipasang kembali. Force stop melalui pengaturan Android menangguhkan pengingat sampai aplikasi dibuka lagi.
-
-APK memakai penyimpanan lokal tersendiri pada HP. Build awal ini ditandatangani dengan sertifikat debug untuk demo. [Petunjuk build Android](android/README.md).
-
-## Menjalankan
-
-Gunakan Windows dan Node.js 24 LTS. Buka file **Jalankan Sela Tugas.cmd**, lalu akses [Sela Tugas lokal](http://127.0.0.1:4317).
-
-Perintah dari folder project juga tersedia.
-
-```powershell
-node --env-file-if-exists=.env.local server.mjs --open
-```
-
-Proses aplikasi harus tetap aktif. Tutup dengan Ctrl+C. Data SQLite dan lampiran disimpan di folder data yang dibuat saat aplikasi berjalan.
-
-## Alur penggunaan
-
-1. Klik Catat tugas, isi nama dan tanggal pengumpulan. Mata kuliah dan catatan bersifat opsional.
-2. Tambahkan foto, rekam VN, atau lampirkan file audio. Maksimal empat lampiran, masing-masing 6 MiB.
-3. Gunakan Dikte catatan untuk mengubah suara langsung menjadi teks. Browser perlu mendukung SpeechRecognition, mendapatkan izin mikrofon, dan dapat memerlukan internet.
-4. Klik Simpan tugas. Dashboard mengurutkan tugas aktif berdasarkan tenggat.
-5. Aktifkan sakelar Pengingat harian untuk alarm otomatis.
-6. Tandai kotak tugas setelah selesai. Tugas dapat dibuka kembali melalui filter Selesai.
-
-## Perilaku alarm
-
-| Tahap | Pesan | Nada |
+| Aspek | Sela Tugas v1.1 (Baseline Demo) | Sela Tugas v2.0 (Rombakan Penuh) |
 | --- | --- | --- |
-| H-3 | Mulai cicil | Dua nada ringan |
-| H-2 | Segera kerjakan | Tiga nada naik |
-| H-1 | Urgent | Empat nada lebih tegas |
+| **Akses Web** | Harus jalankan skrip lokal `.cmd` di Windows | **Web App Online + PWA** siap buka dari link publik & offline cache |
+| **Pengalaman Desktop** | Halaman browser biasa + popup PowerShell | **Sela Notch ("Jemuran Tugas")** native Rust/Tauri v2 (~10 MB), selalu nyantol di tepi atas layar, hover `180ms` / `Ctrl+Shift+Space`, anti-close guard, auto-start & System Tray |
+| **Tampilan Mobile** | Tabel HTML datar | **iOS-inspired Liquid Glass** (`@sela/ui`, Light & Dark WCAG AA ≥ 4.5:1), Floating Bottom Dock, Quick-Capture < 3 detik |
+| **Tangkap Tugas** | Form wajib manual per field | **Smart Indonesian Parser** (`"Makalah IMK besok 23:59 #IMK !tinggi ~45m"`), **Inbox tanpa tanggal wajib**, **Share langsung dari WhatsApp** (Android) |
+| **Eksekusi & Perencanaan** | Centang selesai biasa | **Mode Sela** (slot 15/25/45 menit + checklist sub-tugas + Focus Timer), **Radar Penumpukan 14 Hari** (Crash Warning ≥ 3 tugas/hari), **Ekspor Kalender `.ics` & Backup JSON** |
+| **Pengingat & Sinkronisasi** | Jam 09.00 WIB kaku, data HP & Laptop terpisah | **Pengingat Adaptif** (jam kustom, jelang tenggat, nada halus saat progres ≥ 75%, Snooze 2 Jam / Selesai saat UI mati) + **Offline-First IndexedDB & Supabase Realtime Sync** (Guest-to-Account Merge) |
 
-Pemeriksaan berjalan setiap 30 detik. Setelah pukul 09.00 WIB, tugas yang memasuki H-3, H-2, atau H-1 mendapat satu klaim pengingat per tahap dan tanggal tenggat. Apabila aplikasi baru dibuka sore hari, tahap yang berlaku hari itu diproses saat aplikasi aktif. Tugas selesai dan contoh demo dilewati scheduler.
+---
 
-Laptop perlu menyala dan terjaga, proses Node harus berjalan, dan volume perangkat perlu terdengar. Sesi yang ditutup sebelum suatu hari berakhir dapat melewatkan pengingat hari tersebut. Klaim disimpan sebelum popup dijalankan agar restart saat popup tampil menjaga pengingat dari pengulangan. Gangguan tepat setelah klaim dan sebelum popup terbuka dapat meninggalkan klaim yang perlu diperiksa pada data deliveries.
+## Cuplikan Antarmuka v2.0
 
-Tombol Coba suara memanggil popup desktop beserta nada contoh. Popup menutup otomatis setelah sekitar 14 detik. Contoh data tersedia melalui Isi contoh demo.
+### 1. Desktop Sela Notch — "Jemuran Tugas" (Rust / Tauri v2)
+![Sela Notch Idle Pill](docs/qa/desktop/notch-idle.png)
+![Sela Notch Expanded Jemuran Tugas](docs/qa/desktop/notch-expanded-jemuran.png)
+![Sela Notch Mini Mode Sela](docs/qa/desktop/notch-mini-sela.png)
 
-## Integrasi dan bukti
+### 2. Web Dashboard & Radar Penumpukan 14 Hari (Light & Dark Liquid Glass)
+![Web Dashboard Light Focus](docs/qa/ui/web-dashboard-1280-light-focus.png)
+![Web Dashboard Dark Timeline](docs/qa/ui/web-dashboard-1280-dark-timeline.png)
 
-- Codex membuat project dan issue lewat Linear MCP. [Project Linear](https://linear.app/hpic-worklog-system/project/sela-tugas-697acf51a7dc)
-- Source disimpan pada repo GitHub public. Penulisan commit implementasi awal dilakukan lewat GitHub MCP. [Repository](https://github.com/rahmatmaul/sela-tugas)
-- Project PostHog disiapkan melalui WebMCP pada halaman PostHog yang sudah login. Aplikasi mengirim event melalui HTTP Capture API. Event yang teramati mencakup task_created, task_updated, task_completed, reminder_setting_changed, dan reminder_previewed. [Aktivitas PostHog](https://eu.posthog.com/project/355013/activity/events)
+### 3. Mobile Liquid Glass (Android APK & PWA)
+![Mobile Dark Focus](docs/qa/ui/mobile-390-dark-focus.png)
 
-Konfigurasi analitik dibaca dari variabel lingkungan POSTHOG_HOST, POSTHOG_TOKEN, dan POSTHOG_PROJECT_ID. File .env.local pada laptop demo memuat konfigurasi project. Gunakan .env.example sebagai acuan saat menyiapkan perangkat baru. Outbox SQLite menyimpan event yang belum terkirim dan mencoba kembali setiap lima detik. UUID event dipertahankan selama retry.
+---
 
-Event berisi nama aksi, tahap pengingat, jumlah lampiran, penanda demo, dan selisih hari tenggat. Isi teks tugas serta file foto/audio tersimpan pada perangkat.
+## Arsitektur Monorepo & Kontribusi Tim (4 Jalur Paralel · 0 Merge Conflict)
 
-## Pemeriksaan
+Seluruh pengembangan v2.0 dijalankan paralel di atas branch `v2/main` dengan kontrak terkunci di `@sela/contracts` & `@sela/ui`, sehingga seluruh PR dari 4 anggota tim digabung tanpa satu pun *merge conflict*:
+
+| Anggota | GitHub | Tanggung Jawab & Paket | Issue Selesai |
+| --- | --- | --- | --- |
+| **Maulana (SPM)** | `@rahmatmaul` | Fondasi Monorepo, `@sela/contracts`, Liquid Glass `@sela/ui`, **Desktop Rust/Tauri v2 Sela Notch**, CI/CD, Integrasi 4 Jalur & Rilis | `#10`, `#11`, `#12`, `#21`, `#19`, `#20` |
+| **Robby** | `@Maghrobby` | **Web App Online & Mobile Liquid Glass** (`apps/web`), Quick-Capture, Inbox, Command Palette `Ctrl+K`, Mode Sela UI, Radar 14 Hari & PWA | `#13`, `#14`, `#15` |
+| **Noval** | `@ramadhannouval5-dev` | **Backend Supabase** (SQL Migrations, RLS, Storage) & **`@sela/core`** (Offline-First IndexedDB Sync, Guest Merge, Smart ID Parser, Mode Sela & Adaptive Alarm Rules) | `#16`, `#17` |
+| **Rizki** | `@muhamadrizki-m` | **Android Native Shell v2** (`android`: `SelaAndroidV2`, `AlarmManager` + Snooze/Done, Share-from-WhatsApp, Home Screen Widget) & **`@sela/export`** (`.ics` RFC 5545 & Backup JSON) | `#18`, `#23`, `#24` |
+
+---
+
+## Menjalankan di Lokal (Pengembang)
+
+Prasyarat: **Node.js ≥ 22.13**, **pnpm ≥ 9** (dan **Rust** untuk menjalankan desktop Tauri / **JDK 17** untuk Android).
 
 ```powershell
-node --test
+# 1. Install seluruh paket monorepo
+pnpm install
+
+# 2. Jalankan seluruh unit test, E2E integration test, dan typecheck (92+ tests)
+pnpm test
+pnpm typecheck
+pnpm build
+
+# 3. Jalankan Web App (http://127.0.0.1:4317)
+pnpm --filter @sela/web dev
+
+# 4. Jalankan Desktop Sela Notch UI (http://127.0.0.1:4318) atau native Tauri
+pnpm --filter @sela/desktop dev
 ```
 
-Pengujian mencakup CRUD, tanggal kalender, alarm per tahap, penyimpanan setelah restart, empat lampiran besar, klaim pengingat, shutdown saat pekerjaan berlangsung, dan retry analitik. Pengujian UI tambahan pada proses pengembangan menggunakan perangkat mikrofon sintetis untuk VN.
-
-## Kelompok
-
-| Anggota | Peran yang direncanakan |
-| --- | --- |
-| Maulana | Project Manager |
-| Risky | Backend |
-| Robby | Frontend |
-| Noval | Pendamping frontend |
-| Aurel | Dokumentasi dan PPT |
-| Jesica | Dokumentasi dan PPT |
-
-Implementasi awal pada sesi ini dijalankan Maulana dengan bantuan Codex. Peran kelompok di atas berasal dari pembagian yang disampaikan Maulana.
-
-## Lingkup versi demo
-
-Versi desktop berjalan lokal pada satu perangkat Windows. APK Android memakai penyimpanan serta pengingat native di HP. Fitur VN menyimpan rekaman dan fitur dikte mengubah suara langsung menjadi teks. Transkripsi file audio yang diunggah belum tersedia. Dikte desktop dengan suara asli serta fitur perangkat pada APK masih perlu pemeriksaan langsung pada perangkat pengguna.
-
-## Referensi
-
-[PostHog Capture API](https://posthog.com/docs/api/capture), [MediaRecorder](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder), [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition).
+### Mengaktifkan Cloud Sync Realtime (Supabase)
+1. Buat proyek Supabase gratis dan jalankan migrasi di [`supabase/migrations/`](supabase/migrations/) (panduan lengkap di [`supabase/README.md`](supabase/README.md)).
+2. Salin `.env.example` menjadi `.env.local` (jangan commit ke Git!) lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
+3. Untuk GitHub Pages / Vercel, tambahkan dua variabel tersebut pada Repository Variables / Project Environment Variables. Tanpa variabel tersebut, aplikasi tetap berjalan penuh dalam mode lokal (*offline-first*).
