@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@sela/contracts": "workspace:*",
+    "@sela/core": "workspace:*",
+    "@sela/export": "workspace:*",
     "@sela/ui": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

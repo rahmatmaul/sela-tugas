@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { GlassCard, TouchButton } from '@sela/ui';
-import type { AlarmTone, ThemeMode, UserSettings } from '@sela/contracts';
+import type { AlarmTone, Task, ThemeMode, UserSettings } from '@sela/contracts';
+import { exportBackupJson, exportTasksToIcs, parseBackupJson } from '@sela/export';
 import { useAppServices } from '../providers/AppServicesContext';
 import { applyTheme } from '../lib/theme';
 import { errorMessage } from '../lib/taskActions';
 import { AuthPanel } from './AuthPanel';
 
 export interface SettingsViewProps {
+  tasks?: Task[];
   settings: UserSettings | null;
   onUpdateSettings: (patch: Partial<UserSettings>) => Promise<UserSettings>;
   onNotice: (message: string) => void;
@@ -49,11 +51,25 @@ function playWebBeep(freq: number): void {
   }
 }
 
-/** Pengaturan Pengingat Adaptif, Tema & Autentikasi (Issue #14). */
-export function SettingsView({ settings, onUpdateSettings, onNotice }: SettingsViewProps) {
-  const { alarmBridge } = useAppServices();
+function triggerDownload(filename: string, content: string, mimeType: string): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return;
+  }
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Pengaturan Pengingat Adaptif, Tema, Ekspor .ics/Backup & Autentikasi (Issue #14, #19). */
+export function SettingsView({ tasks = [], settings, onUpdateSettings, onNotice }: SettingsViewProps) {
+  const { sync, alarmBridge, now } = useAppServices();
   const [error, setError] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState<AlarmTone | null>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
 
   if (!settings) {
     return (
@@ -217,6 +233,81 @@ export function SettingsView({ settings, onUpdateSettings, onNotice }: SettingsV
         </GlassCard>
 
         <AuthPanel />
+
+        <GlassCard variant="elevated" className="settings-card" aria-labelledby="export-heading">
+          <h2 id="export-heading" className="section-title">
+            Ekspor kalender & backup
+          </h2>
+          <p className="hint">
+            Bawa jadwal tenggat ke Google Calendar / Apple Calendar (.ics) atau simpan cadangan JSON portabel.
+          </p>
+          <div className="tone-buttons">
+            <TouchButton
+              variant="glass"
+              onClick={() => {
+                const ics = exportTasksToIcs(tasks, { now: now() });
+                triggerDownload('sela-tugas.ics', ics, 'text/calendar;charset=utf-8');
+                onNotice('Jadwal tenggat diekspor ke sela-tugas.ics.');
+              }}
+            >
+              Ekspor Kalender (.ics)
+            </TouchButton>
+            <TouchButton
+              variant="glass"
+              onClick={() => {
+                const json = exportBackupJson(tasks, settings, now());
+                triggerDownload('sela-tugas-backup.json', json, 'application/json;charset=utf-8');
+                onNotice('Backup portabel diunduh ke sela-tugas-backup.json.');
+              }}
+            >
+              Unduh Backup (.json)
+            </TouchButton>
+            <TouchButton variant="ghost" onClick={() => backupInputRef.current?.click()}>
+              Impor Backup (.json)
+            </TouchButton>
+            <input
+              ref={backupInputRef}
+              type="file"
+              accept="application/json,.json"
+              style={{ display: 'none' }}
+              aria-label="Pilih file backup JSON"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file) return;
+                setError(null);
+                try {
+                  const parsed = parseBackupJson(await file.text());
+                  for (const task of parsed.tasks) {
+                    if (task.deletedAt) continue;
+                    await sync.createTask({
+                      title: task.title,
+                      course: task.course,
+                      description: task.description,
+                      dueDate: task.dueDate,
+                      dueTime: task.dueTime,
+                      priority: task.priority,
+                      status: task.status,
+                      estimatedMinutes: task.estimatedMinutes,
+                      subtasks: task.subtasks.map((s) => ({
+                        title: s.title,
+                        estimatedMinutes: s.estimatedMinutes,
+                        done: s.done,
+                        position: s.position
+                      }))
+                    });
+                  }
+                  await save(parsed.settings);
+                  onNotice(
+                    `Berhasil mengimpor ${parsed.tasks.length} tugas${parsed.skippedCount > 0 ? ` (${parsed.skippedCount} dilewati)` : ''}.`
+                  );
+                } catch (err) {
+                  setError(errorMessage(err));
+                }
+              }}
+            />
+          </div>
+        </GlassCard>
       </div>
     </section>
   );

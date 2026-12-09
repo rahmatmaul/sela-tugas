@@ -9,18 +9,16 @@ import {
   type SyncAdapter,
   type Task
 } from '@sela/contracts';
-import {
-  invokeDrainPendingActions,
-  invokePreviewTone,
-  invokeSyncAlarms,
-  isTauriRuntime
-} from '../ipc/notchIpc';
+import { createSupabaseAuthAdapter, createSupabaseSyncAdapter } from '@sela/core';
+import { createTauriAlarmBridge } from '../bridges/tauriAlarmBridge';
+import { isTauriRuntime } from '../ipc/notchIpc';
 
 export interface DesktopServices {
   sync: SyncAdapter;
   auth: AuthAdapter;
   alarmBridge: NativeAlarmBridge;
   webAppUrl: string;
+  cloudConfigured?: boolean;
 }
 
 const DesktopServicesContext = createContext<DesktopServices | null>(null);
@@ -31,20 +29,38 @@ export interface DesktopServicesProviderProps {
   children: ReactNode;
 }
 
+function readSupabaseConfig(): { supabaseUrl: string; supabaseAnonKey: string } | null {
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const supabaseUrl = env?.VITE_SUPABASE_URL?.trim();
+  const supabaseAnonKey = env?.VITE_SUPABASE_ANON_KEY?.trim();
+  if (!supabaseUrl || !supabaseAnonKey) return null;
+  return { supabaseUrl, supabaseAnonKey };
+}
+
 export function createDefaultDesktopServices(seedTasks: Task[] = MOCK_TASKS_V2): DesktopServices {
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const webAppUrl = env?.VITE_WEB_APP_URL?.trim() || 'https://sela-tugas.vercel.app';
   const alarmBridge: NativeAlarmBridge = isTauriRuntime()
-    ? {
-        syncAlarms: invokeSyncAlarms,
-        previewTone: invokePreviewTone,
-        drainPendingActions: invokeDrainPendingActions
-      }
+    ? createTauriAlarmBridge()
     : createMockAlarmBridge();
+
+  const supabaseConfig = readSupabaseConfig();
+  if (supabaseConfig) {
+    return {
+      sync: createSupabaseSyncAdapter(supabaseConfig),
+      auth: createSupabaseAuthAdapter(supabaseConfig),
+      alarmBridge,
+      webAppUrl,
+      cloudConfigured: true
+    };
+  }
 
   return {
     sync: createMockSyncAdapter(seedTasks),
     auth: createMockAuthAdapter(),
     alarmBridge,
-    webAppUrl: 'http://127.0.0.1:4317'
+    webAppUrl,
+    cloudConfigured: false
   };
 }
 
