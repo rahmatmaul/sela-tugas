@@ -29,13 +29,13 @@ describe('Web Dashboard Flow (#14)', () => {
   });
 
   it('opens Command Palette with Ctrl+K, adds 1-line task, and navigates tabs', async () => {
-    renderDesktop();
+    const { services } = renderDesktop();
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     const palette = await screen.findByTestId('command-palette');
     const combo = within(palette).getByRole('combobox');
 
-    fireEvent.change(combo, { target: { value: 'Resume AI besok 21:00 #Kecerdasan !tinggi' } });
+    fireEvent.change(combo, { target: { value: 'Resume AI besok 21:00 #Kecerdasan !tinggi ~45m' } });
     fireEvent.keyDown(combo, { key: 'Enter' });
 
     await waitFor(() => {
@@ -50,6 +50,8 @@ describe('Web Dashboard Flow (#14)', () => {
     fireEvent.click(within(palette2).getByRole('button', { name: /Buka Timeline/i }));
 
     expect(await screen.findByText('Resume AI')).toBeTruthy();
+    const saved = (await services.sync.listTasks()).find((task) => task.title === 'Resume AI');
+    expect(saved?.estimatedMinutes).toBe(45);
   });
 
   it('runs Mode Sela Focus timer and toggles subtask checklist', async () => {
