@@ -1,0 +1,184 @@
+{
+  "site": "https://rahmatmaul.github.io/sela-tugas/",
+  "bundle": "assets/index-DHa4jpUr.js",
+  "browser": "158.0.8127.108",
+  "results": [
+    {
+      "status": "fulfilled",
+      "value": {
+        "32-TC01": {
+          "status": "Lulus",
+          "detail": {
+            "parser": {
+              "title": "Makalah IMK",
+              "course": "IMK",
+              "dueDate": "2026-12-17",
+              "dueTime": "23:59",
+              "priority": "high",
+              "estimatedMinutes": 45,
+              "status": "active"
+            },
+            "stored": {
+              "title": "Makalah IMK",
+              "status": "active",
+              "course": "IMK",
+              "priority": "high",
+              "dueDate": "2026-12-17",
+              "dueTime": "23:59",
+              "estimatedMinutes": 25
+            },
+            "lastCheck": "Integrasi Web: durasi dari parser tidak diteruskan saat simpan melalui Command Palette."
+          }
+        },
+        "32-TC02": {
+          "status": "Lulus",
+          "detail": {
+            "title": "Catatan minimal QA",
+            "status": "inbox",
+            "course": "",
+            "priority": "medium",
+            "dueDate": null,
+            "dueTime": null,
+            "estimatedMinutes": 25
+          }
+        },
+        "32-TC03": {
+          "status": "Lulus",
+          "detail": {
+            "15": "Langkah sekarang: Langkah QA 15 (15m)",
+            "25": "Langkah sekarang: Langkah QA 25 (25m)",
+            "45": "Langkah sekarang: Langkah QA 45 (45m)"
+          }
+        },
+        "32-TC04": {
+          "status": "Lulus",
+          "detail": {
+            "browserOnline": false,
+            "task": {
+              "title": "Tugas QA offline diubah",
+              "status": "active",
+              "course": "QA",
+              "priority": "medium",
+              "dueDate": "2026-12-17",
+              "dueTime": "21:00",
+              "estimatedMinutes": 25
+            },
+            "inbox": "Catatan minimal QA"
+          }
+        }
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "35-TC01": {
+          "status": "Lulus",
+          "detail": [
+            {
+              "tab": "Fokus",
+              "width": 1280,
+              "overflow": 0,
+              "overlap": false,
+              "headingClipped": false
+            },
+            {
+              "tab": "/^Inbox/",
+              "width": 1280,
+              "overflow": 0,
+              "overlap": false,
+              "headingClipped": false
+            },
+            {
+              "tab": "Timeline",
+              "width": 1280,
+              "overflow": 0,
+              "overlap": false,
+              "headingClipped": false
+            },
+            {
+              "tab": "Setelan",
+              "width": 1280,
+              "overflow": 0,
+              "overlap": false,
+              "headingClipped": false
+            },
+            {
+              "tab": "Fokus",
+              "width": 390,
+              "overflow": 0,
+              "overlap": false,
+              "headingClipped": false
+            },
+            {
+              "tab": "/^Inbox/",
+              "width": 390,
+              "overflow": 0,
+              "overlap": false,
+              "headingClipped": false
+            },
+            {
+              "tab": "Timeline",
+              "width": 390,
+              "overflow": 0,
+              "overlap": false,
+              "headingClipped": false
+            },
+            {
+              "tab": "Setelan",
+              "width": 390,
+              "overflow": 0,
+              "overlap": false,
+              "headingClipped": false
+            }
+          ]
+        },
+        "35-TC02": {
+          "status": "Lulus",
+          "detail": [
+            {
+              "theme": "light",
+              "readings": [
+                {
+                  "foreground": "#0f1c29",
+                  "background": "#eef2f6",
+                  "ratio": 15.32
+                },
+                {
+                  "foreground": "#0f1c29",
+                  "background": "#f8fafc",
+                  "ratio": 16.47
+                }
+              ]
+            },
+            {
+              "theme": "dark",
+              "readings": [
+                {
+                  "foreground": "#eef5fc",
+                  "background": "#0a1018",
+                  "ratio": 17.36
+                },
+                {
+                  "foreground": "#eef5fc",
+                  "background": "#131e2c",
+                  "ratio": 15.28
+                }
+              ]
+            }
+          ]
+        },
+        "35-TC03": {
+          "status": "Lulus",
+          "detail": "Inbox bersih. Tangkap ide atau foto papan tulis kapan saja."
+        },
+        "35-TC04": {
+          "status": "Lulus",
+          "detail": {
+            "emptyName": "Nama tugas wajib diisi.",
+            "noDeadline": "Isi tanggal tenggat, atau tulis \"besok\" / \"Jumat\" di kalimat."
+          }
+        }
+      }
+    }
+  ]
+}
