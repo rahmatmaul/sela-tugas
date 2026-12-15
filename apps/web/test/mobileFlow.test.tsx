@@ -30,13 +30,13 @@ describe('Mobile Liquid Glass Flow (#13)', () => {
   });
 
   it('saves a task to Inbox without due date, then schedules it from Inbox', async () => {
-    renderMobile();
+    const { services } = renderMobile();
 
     clickMobileFab();
 
     const dialog = await screen.findByRole('dialog', { name: 'Tangkap cepat' });
     const input = within(dialog).getByPlaceholderText(/Makalah IMK/i);
-    fireEvent.change(input, { target: { value: 'Catat ide penelitian #Metlit !tinggi' } });
+    fireEvent.change(input, { target: { value: 'Catat ide penelitian #Metlit !tinggi ~45m' } });
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan ke Inbox' }));
 
@@ -50,6 +50,8 @@ describe('Mobile Liquid Glass Flow (#13)', () => {
 
     const card = await screen.findByRole('article', { name: 'Catat ide penelitian' });
     expect(card).toBeTruthy();
+    const saved = (await services.sync.listTasks()).find((task) => task.title === 'Catat ide penelitian');
+    expect(saved?.estimatedMinutes).toBe(45);
 
     // Atur tenggat langsung dari Inbox
     fireEvent.click(within(card).getByRole('button', { name: /Atur tenggat/i }));

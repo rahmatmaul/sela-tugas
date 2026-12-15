@@ -86,7 +86,8 @@ export function CommandPalette({
             priority: parsed.priority,
             status: targetMode,
             dueDate: parsed.dueDate,
-            dueTime: parsed.dueDate ? (parsed.dueTime ?? LIMITS.DEFAULT_DUE_TIME) : null
+            dueTime: parsed.dueDate ? (parsed.dueTime ?? LIMITS.DEFAULT_DUE_TIME) : null,
+            estimatedMinutes: parsed.estimatedMinutes
           });
           onNotice(
             created.status === 'inbox'

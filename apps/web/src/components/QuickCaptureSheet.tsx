@@ -142,7 +142,8 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
           priority: parsed.priority,
           status: mode === 'inbox' ? 'inbox' : 'active',
           dueDate: effectiveDate || null,
-          dueTime: effectiveDate ? effectiveTime : null
+          dueTime: effectiveDate ? effectiveTime : null,
+          estimatedMinutes: parsed.estimatedMinutes
         },
         drafts
       );
