@@ -38,6 +38,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  const landingPath = new URL('kenalan/', self.registration.scope).pathname;
+  // The landing page is served directly, outside the offline app shell.
+  if (url.pathname === landingPath.slice(0, -1) || url.pathname.startsWith(landingPath)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

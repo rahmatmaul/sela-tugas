@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0a1216">
+    <meta name="description" content="Sela Tugas membantu mahasiswa mencatat tugas kuliah, melihat tenggat, dan mencicilnya saat ada waktu. Unduh untuk Android atau Windows.">
+    <title>Sela Tugas · Temukan waktu buat mulai</title>
+    <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+    <link rel="preload" href="media/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="landing.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#konten">Ke konten utama</a>
+    <header class="site-header frame">
+      <a class="brand" href="./" aria-label="Sela Tugas, halaman perkenalan">
+        <img src="../icons/icon.svg" width="34" height="34" alt="">
+        Sela Tugas
+      </a>
+      <nav aria-label="Navigasi halaman">
+        <a class="nav-demo" href="#demo">Demo</a>
+        <a class="nav-download" href="#unduh">Unduh<span aria-hidden="true">↓</span></a>
+      </nav>
+    </header>
+    <main id="konten">
+      <section class="hero" aria-labelledby="judul">
+        <div class="hero-layout frame">
+          <div class="hero-copy">
+            <h1 id="judul"><span>Banyak tugas.</span><span>Mulai dari</span><span>satu.</span></h1>
+            <p>Catat tugas kuliah, lihat tenggat, lalu cicil saat ada sela.</p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-android.apk">Unduh Android <span aria-hidden="true">↓</span></a>
+              <a class="button button-quiet" href="#demo">Lihat demo <span aria-hidden="true">↘</span></a>
+            </div>
+          </div>
+          <div class="hero-stage">
+            <div class="orbit" aria-hidden="true"></div>
+            <div class="desktop-device">
+              <div class="desktop-top" aria-hidden="true"></div>
+              <img src="media/sela-notch.webp" width="1440" height="576" alt="Sela Notch di Windows, menampilkan tugas dan tenggat di bagian atas layar.">
+            </div>
+            <div class="phone-device">
+              <img src="media/sela-timeline.webp" width="650" height="1407" alt="Timeline Sela Tugas di HP, dengan radar tenggat 14 hari." fetchpriority="high">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo" id="demo" aria-labelledby="demo-title">
+        <div class="demo-layout frame">
+          <div class="demo-copy">
+            <h2 id="demo-title">Dari catat<br>ke fokus.</h2>
+            <p>Punya 15 menit sebelum kelas? Lihat cara satu tugas masuk ke Timeline, lalu mulai dicicil di Mode Sela.</p>
+            <ol class="demo-steps">
+              <li><strong>Catat tugas</strong><span>Simpan judul, tenggat, dan mata kuliah.</span></li>
+              <li><strong>Lihat Timeline</strong><span>Cek tenggat yang paling dekat.</span></li>
+              <li><strong>Mulai Mode Sela</strong><span>Kerjakan satu tugas dengan timer fokus.</span></li>
+            </ol>
+          </div>
+          <figure class="demo-player">
+            <video controls playsinline preload="none" loading="lazy" poster="media/demo-poster.webp" width="390" height="740" aria-label="Video demo Sela Tugas tanpa narasi">
+              <source src="media/demo-sela.mp4" type="video/mp4">
+              <a href="media/demo-sela.mp4">Buka video demo</a>
+            </video>
+            <figcaption>Rekaman Sela Tugas versi web di layar HP</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="windows-feature" aria-labelledby="notch-title">
+        <div class="windows-layout frame">
+          <div class="windows-copy">
+            <h2 id="notch-title">Tugas di<br>tepi layar.</h2>
+            <p>Di Windows, buka Sela Notch dari tepi atas layar atau tekan <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd>.</p>
+            <a class="text-link" href="#windows">Ke unduhan Windows <span aria-hidden="true">↘</span></a>
+          </div>
+          <figure class="windows-screen">
+            <img src="media/sela-notch.webp" width="1440" height="576" loading="lazy" alt="Jemuran Tugas di Sela Notch, dengan tiga kartu tugas tersusun berdasarkan tenggat.">
+          </figure>
+        </div>
+      </section>
+
+      <section class="downloads" id="unduh" aria-labelledby="unduh-title">
+        <div class="download-layout frame">
+          <div class="download-copy">
+            <h2 id="unduh-title">Coba Sela<br>Tugas.</h2>
+            <p>Pilih perangkat yang mau kamu pakai.</p>
+          </div>
+          <div class="platforms">
+            <div class="platform">
+              <div><h3>Android</h3><p>Instal lewat file APK.</p></div>
+              <a class="button button-primary" href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-android.apk">Unduh Android <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="platform" id="windows" tabindex="-1">
+              <div><h3>Windows</h3><p>Buka installer EXE di laptop Windows 10 atau 11.</p></div>
+              <a class="button button-outline" href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-windows-notch.exe">Unduh Windows <span aria-hidden="true">↓</span></a>
+              <div class="handoff" id="handoff" hidden>
+                <button class="text-link" id="copy-windows" type="button">Salin link untuk laptop <span aria-hidden="true">↗</span></button>
+                <p>Kirim link ke diri sendiri, lalu buka di laptop.</p>
+                <p class="copy-status" id="copy-status" role="status"></p>
+                <div hidden id="copy-fallback">
+                  <label for="windows-link">Link unduhan Windows</label>
+                  <input id="windows-link" type="url" readonly>
+                </div>
+              </div>
+            </div>
+            <div class="platform">
+              <div><h3>Web</h3><p>Langsung coba dari browser.</p></div>
+              <a class="button button-outline" href="../">Buka web <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer frame">
+      <a class="brand" href="./"><img src="../icons/icon.svg" width="28" height="28" alt="">Sela Tugas</a>
+      <a class="footer-link" href="https://github.com/rahmatmaul/sela-tugas/releases/tag/v2.0.0">Rilis v2.0.0 <span aria-hidden="true">↗</span></a>
+    </footer>
+  </body>
+</html>
