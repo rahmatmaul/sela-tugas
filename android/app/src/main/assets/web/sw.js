@@ -1,5 +1,5 @@
 /* Sela Tugas Web service worker — dihasilkan otomatis saat build. */
-const CACHE_NAME = "sela-web-mxfj07xm";
+const CACHE_NAME = "sela-web-mxyfj2na";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -10,7 +10,7 @@ const PRECACHE_ASSETS = [
   "./icons/maskable-512.png",
   "./icons/apple-touch-icon.png",
   "./assets/index-_lEZ6poO.css",
-  "./assets/index-Dr_dUgOP.js"
+  "./assets/index-B_1ap__Q.js"
 ];
 
 self.addEventListener('install', (event) => {
@@ -38,6 +38,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  const landingPath = new URL('kenalan/', self.registration.scope).pathname;
+  // The landing page is served directly, outside the offline app shell.
+  if (url.pathname === landingPath.slice(0, -1) || url.pathname.startsWith(landingPath)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -26,11 +27,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
+    private static final String ORIGIN = "https://" + HOST;
     private static final int FILE_PICKER = 10;
     private static final int DICTATION = 11;
     private static final int MICROPHONE = 12;
@@ -56,6 +60,8 @@ public final class MainActivity extends Activity {
         // Only packaged local HTML can navigate inside this WebView.
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccessFromFileURLs(false);
@@ -81,7 +87,9 @@ public final class MainActivity extends Activity {
 
     private void loadV2BundleOrFallback() {
         try (InputStream ignored = getAssets().open("web/index.html")) {
-            webView.loadUrl("file:///android_asset/web/index.html");
+            // Muat via virtual host HTTPS agar ES module (<script type="module" crossorigin>),
+            // CSS, IndexedDB, localStorage, dan izin mikrofon berjalan tanpa blokir CORS file://.
+            webView.loadUrl(ORIGIN + "/");
         } catch (IOException missingBundle) {
             String html = "<!doctype html><html lang=\"id\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Sela Tugas</title>" +
                 "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f7f2;color:#173c36;font:16px system-ui,sans-serif}main{max-width:30rem;padding:2rem}h1{font-size:1.6rem}p{line-height:1.6}</style>" +
@@ -229,7 +237,7 @@ public final class MainActivity extends Activity {
     private final class LocalContent extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
-            if (!url.getScheme().equals("https") || !HOST.equals(url.getHost())) return null;
+            if (url == null || !"https".equals(url.getScheme()) || !HOST.equals(url.getHost())) return null;
             String path = url.getPath();
             try {
                 if (path != null && path.matches("/api/files/[a-f0-9-]+")) {
@@ -238,17 +246,13 @@ public final class MainActivity extends Activity {
                     return new WebResourceResponse(file.type, null, 200, "OK",
                         Collections.singletonMap("Content-Length", String.valueOf(file.bytes.length)), new ByteArrayInputStream(file.bytes));
                 }
-                String name;
-                String type;
-                switch (path == null ? "" : path) {
-                    case "/": name = "index.html"; type = "text/html"; break;
-                    case "/app.js": name = "app.js"; type = "text/javascript"; break;
-                    case "/style.css": name = "style.css"; type = "text/css"; break;
-                    case "/tokens.css": name = "tokens.css"; type = "text/css"; break;
-                    default: return missing();
-                }
-                InputStream stream = getAssets().open(name);
-                return new WebResourceResponse(type, "UTF-8", stream);
+                WebAssetResolver.ResolvedAsset asset = WebAssetResolver.resolveV2(path == null ? "/" : path);
+                if (asset == null) return missing();
+                InputStream stream = getAssets().open(asset.assetPath);
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Access-Control-Allow-Origin", ORIGIN);
+                headers.put("Cache-Control", "no-cache");
+                return new WebResourceResponse(asset.mimeType, asset.encoding, 200, "OK", headers, stream);
             } catch (Exception error) { return missing(); }
         }
 
@@ -295,6 +299,13 @@ public final class MainActivity extends Activity {
                     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MICROPHONE);
                 }
             });
+        }
+
+        @Override public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+            if (consoleMessage != null && consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                android.util.Log.e("SelaTugasWeb", consoleMessage.message() + " (" + consoleMessage.sourceId() + ":" + consoleMessage.lineNumber() + ")");
+            }
+            return super.onConsoleMessage(consoleMessage);
         }
 
         @Override public void onPermissionRequestCanceled(PermissionRequest request) {
