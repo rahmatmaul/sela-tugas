@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Task } from '@sela/contracts';
+import type { AuthSession, Task } from '@sela/contracts';
 import { computeScheduledAlarms, parseIndonesianTaskInput } from '@sela/core';
 import {
   invokeSetNotchInputLock,
@@ -10,6 +10,7 @@ import { useDesktopServices } from '../providers/DesktopServicesContext';
 import { ClotheslineTimeline } from './ClotheslineTimeline';
 import { IdlePill, type ActiveSelaSession } from './IdlePill';
 import { MiniSelaTimer } from './MiniSelaTimer';
+import { NotchAuthPanel } from './NotchAuthPanel';
 import { NotchQuickAdd } from './NotchQuickAdd';
 import { buildClotheslineItems, todayIsoFrom } from './timelineUtils';
 
@@ -19,8 +20,10 @@ export interface NotchRootProps {
 }
 
 export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
-  const { sync, alarmBridge, webAppUrl } = useDesktopServices();
+  const { sync, auth, alarmBridge, webAppUrl, cloudConfigured = false } = useDesktopServices();
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [session, setSession] = useState<AuthSession>({ mode: 'guest', userId: null, email: null });
+  const [authOpen, setAuthOpen] = useState(false);
   const [expanded, setExpanded] = useState(initialExpanded);
   const [activeSession, setActiveSession] = useState<ActiveSelaSession | null>(null);
   const [clockNow, setClockNow] = useState<Date>(() => now ?? new Date());
@@ -66,6 +69,27 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
       window.removeEventListener('online', handleOnline);
     };
   }, [sync, refreshFromSync]);
+
+  useEffect(() => {
+    let active = true;
+    void auth.getSession().then((s) => {
+      if (active) setSession(s);
+    });
+    const offAuth = auth.onAuthChange((nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
+      void refreshFromSync();
+    });
+    return () => {
+      active = false;
+      offAuth();
+    };
+  }, [auth, refreshFromSync]);
+
+  // Keep notch locked open while user is typing credentials in the Account panel
+  useEffect(() => {
+    void invokeSetNotchInputLock(authOpen);
+  }, [authOpen]);
 
   // Live countdown ticker when not pinned to a deterministic test clock
   useEffect(() => {
@@ -207,6 +231,21 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
               />
 
               <div className="notch-header-actions">
+                <button
+                  type="button"
+                  className={`notch-web-link ${session.mode === 'authenticated' ? 'notch-sync-active' : ''}`}
+                  onClick={() => setAuthOpen((prev) => !prev)}
+                  title={
+                    session.mode === 'authenticated'
+                      ? `Sinkron aktif: ${session.email ?? 'Akun'}`
+                      : 'Masuk untuk sinkronisasi dengan HP & Web'
+                  }
+                >
+                  {session.mode === 'authenticated' && (
+                    <span className="notch-sync-dot" aria-hidden="true" />
+                  )}
+                  <span>{session.mode === 'authenticated' ? 'Sinkron' : 'Masuk'}</span>
+                </button>
                 <a
                   href={webAppUrl}
                   target="_blank"
@@ -245,7 +284,15 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
               </div>
             </header>
 
-            {activeSession ? (
+            {authOpen ? (
+              <NotchAuthPanel
+                auth={auth}
+                session={session}
+                cloudConfigured={cloudConfigured}
+                onSyncNow={refreshFromSync}
+                onClose={() => setAuthOpen(false)}
+              />
+            ) : activeSession ? (
               <MiniSelaTimer
                 session={activeSession}
                 onTogglePause={() =>

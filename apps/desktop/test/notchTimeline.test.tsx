@@ -149,4 +149,34 @@ describe('Sela Notch — Jemuran Tugas UI', () => {
       expect(listSpy.mock.calls.length).toBeGreaterThan(initialCalls);
     });
   });
+
+  it('allows signing in from the Notch Account panel and switches header indicator to Sinkron', async () => {
+    const sync = createMockSyncAdapter(MOCK_TASKS_V2);
+    const services = {
+      sync,
+      auth: createMockAuthAdapter(),
+      alarmBridge: createMockAlarmBridge(),
+      webAppUrl: 'https://rahmatmaul.github.io/sela-tugas/',
+      cloudConfigured: true
+    };
+
+    render(
+      <DesktopServicesProvider services={services}>
+        <NotchRoot initialExpanded now={FIXED_NOW} />
+      </DesktopServicesProvider>
+    );
+
+    const openAuthBtn = await screen.findByRole('button', { name: 'Masuk' });
+    fireEvent.click(openAuthBtn);
+
+    const emailInput = screen.getByLabelText('Email akun');
+    const passInput = screen.getByLabelText('Kata sandi');
+    fireEvent.change(emailInput, { target: { value: 'maulana@kampus.ac.id' } });
+    fireEvent.change(passInput, { target: { value: 'rahasia123' } });
+    fireEvent.submit(emailInput.closest('form')!);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Sinkron' })).toBeTruthy();
+    });
+  });
 });

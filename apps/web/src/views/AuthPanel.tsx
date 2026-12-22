@@ -117,7 +117,14 @@ export function AuthPanel() {
             <TouchButton
               variant="glass"
               disabled={busy}
-              onClick={() => void run(() => auth.signUpWithPassword(email, password))}
+              onClick={() =>
+                void run(async () => {
+                  const next = await auth.signUpWithPassword(email, password);
+                  if (next.mode !== 'authenticated') {
+                    setInfo('Akun dibuat! Cek inbox email untuk verifikasi, lalu klik Masuk.');
+                  }
+                })
+              }
             >
               Daftar
             </TouchButton>

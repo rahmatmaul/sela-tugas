@@ -16,10 +16,18 @@ export interface RemoteClientConfig {
   supabaseAnonKey: string;
 }
 
+const cachedClients = new Map<string, SupabaseClient>();
+
 export function createRemoteClient(
   config: RemoteClientConfig
 ): SupabaseClient {
-  return createClient(
+  const cacheKey = `${config.supabaseUrl.trim()}::${config.supabaseAnonKey.trim()}`;
+  const existing = cachedClients.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+
+  const client = createClient(
     config.supabaseUrl,
     config.supabaseAnonKey,
     {
@@ -30,6 +38,8 @@ export function createRemoteClient(
       }
     }
   );
+  cachedClients.set(cacheKey, client);
+  return client;
 }
 
 export async function getRemoteUserId(

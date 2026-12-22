@@ -1,5 +1,4 @@
 import {
-  createClient,
   type Session
 } from '@supabase/supabase-js';
 
@@ -7,6 +6,7 @@ import type {
   AuthAdapter,
   AuthSession
 } from '@sela/contracts';
+import { createRemoteClient } from '../sync/remoteClient';
 
 export interface SupabaseAuthConfig {
   supabaseUrl: string;
@@ -44,17 +44,7 @@ function normalizeEmail(email: string): string {
 export function createSupabaseAuthAdapter(
   config: SupabaseAuthConfig
 ): AuthAdapter {
-  const client = createClient(
-    config.supabaseUrl,
-    config.supabaseAnonKey,
-    {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true
-      }
-    }
-  );
+  const client = createRemoteClient(config);
 
   return {
     async getSession(): Promise<AuthSession> {

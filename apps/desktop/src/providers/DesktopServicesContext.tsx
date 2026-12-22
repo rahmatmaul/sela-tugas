@@ -39,7 +39,7 @@ function readSupabaseConfig(): { supabaseUrl: string; supabaseAnonKey: string } 
 
 export function createDefaultDesktopServices(seedTasks: Task[] = MOCK_TASKS_V2): DesktopServices {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  const webAppUrl = env?.VITE_WEB_APP_URL?.trim() || 'https://sela-tugas.vercel.app';
+  const webAppUrl = env?.VITE_WEB_APP_URL?.trim() || 'https://rahmatmaul.github.io/sela-tugas/';
   const alarmBridge: NativeAlarmBridge = isTauriRuntime()
     ? createTauriAlarmBridge()
     : createMockAlarmBridge();

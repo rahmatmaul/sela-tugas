@@ -235,6 +235,117 @@ body,
   background: rgba(255, 255, 255, 0.11);
 }
 
+.notch-sync-active {
+  border-color: rgba(45, 212, 191, 0.45);
+  color: var(--notch-accent);
+}
+
+.notch-sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--notch-calm);
+}
+
+.notch-auth-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 16px;
+  background: var(--notch-surface);
+  border: 1px solid var(--notch-border);
+}
+
+.notch-auth-top,
+.notch-auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.notch-auth-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--notch-ink);
+}
+
+.notch-auth-sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  color: var(--notch-ink-soft);
+}
+
+.notch-auth-tabs,
+.notch-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.notch-auth-tab,
+.notch-auth-btn {
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--notch-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--notch-ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.notch-auth-tab.is-active,
+.notch-auth-btn--primary {
+  background: var(--notch-accent);
+  color: var(--notch-accent-ink);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.notch-auth-form {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.notch-auth-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1px solid var(--notch-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--notch-ink);
+  font-size: 0.76rem;
+  user-select: text;
+}
+
+.notch-auth-input:focus {
+  outline: none;
+  border-color: rgba(45, 212, 191, 0.6);
+}
+
+.notch-auth-info {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--notch-accent);
+}
+
+.notch-auth-error {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--notch-urgent);
+}
+
 /* Clothesline ("Jemuran Tugas") */
 .notch-timeline-wrap {
   position: relative;

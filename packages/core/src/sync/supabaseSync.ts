@@ -367,6 +367,11 @@ export function createSupabaseSyncAdapter(config: RemoteClientConfig): SyncAdapt
   }
   const kick = () => { void synchronize(); };
   if (typeof window !== 'undefined') window.addEventListener('online', kick);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') kick();
+    });
+  }
   context.client.auth.onAuthStateChange(() => {
     setTimeout(() => { void connectRealtime().catch(console.warn); kick(); }, 0);
   });
