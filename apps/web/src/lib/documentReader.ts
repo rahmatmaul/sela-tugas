@@ -155,30 +155,72 @@ function unescapePdfLiteral(raw: string): string {
 }
 
 function extractTextOperatorsFromStream(content: string): string[] {
-  const chunks: string[] = [];
+  const lines: string[] = [];
   const btBlocks = content.match(/BT[\s\S]*?ET/g) ?? [content];
 
-  for (const block of btBlocks) {
-    // Array operator: [(Hello) -20 ( World)] TJ
-    const tjArrays = block.matchAll(/\[([\s\S]*?)\]\s*TJ/g);
-    for (const match of tjArrays) {
-      const inner = match[1] ?? '';
-      let line = '';
-      for (const str of inner.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g)) {
-        line += unescapePdfLiteral(str[1] ?? '');
-      }
-      if (line.trim()) chunks.push(line.trim());
-    }
+  // Tokenize line-positioning & text-drawing operators in stream order so
+  // fragmented word-level Tj/TJ calls on the same PDF baseline stay on one line.
+  const tokenRe =
+    /\[([\s\S]*?)\]\s*TJ|\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*(Tj|'|\")|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+T[dD]|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+Tm|\bT\*/g;
 
-    // Simple string operator: (Hello World) Tj
-    const tjSingles = block.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*(?:Tj|'|")/g);
-    for (const match of tjSingles) {
-      const decoded = unescapePdfLiteral(match[1] ?? '').trim();
-      if (decoded) chunks.push(decoded);
+  for (const block of btBlocks) {
+    let currentLine = '';
+    let lastTmY: number | null = null;
+
+    const flushLine = () => {
+      const cleaned = currentLine.replace(/[ \t]+/g, ' ').trim();
+      if (cleaned) lines.push(cleaned);
+      currentLine = '';
+    };
+
+    const appendChunk = (chunk: string) => {
+      if (!chunk) return;
+      if (!currentLine) {
+        currentLine = chunk;
+      } else if (/\s$/.test(currentLine) || /^\s/.test(chunk)) {
+        currentLine += chunk;
+      } else {
+        currentLine += chunk;
+      }
+    };
+
+    let m: RegExpExecArray | null;
+    tokenRe.lastIndex = 0;
+    while ((m = tokenRe.exec(block)) !== null) {
+      if (m[1] !== undefined) {
+        // [...] TJ
+        const inner = m[1];
+        let seg = '';
+        for (const str of inner.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g)) {
+          seg += unescapePdfLiteral(str[1] ?? '');
+        }
+        appendChunk(seg);
+      } else if (m[2] !== undefined) {
+        // (...) Tj / ' / "
+        const op = m[3];
+        if (op === "'" || op === '"') flushLine();
+        appendChunk(unescapePdfLiteral(m[2]));
+      } else if (m[4] !== undefined && m[5] !== undefined) {
+        // tx ty Td / TD
+        const ty = Number(m[5]);
+        if (Math.abs(ty) > 1 && currentLine.trim()) {
+          flushLine();
+        }
+      } else if (m[11] !== undefined) {
+        // a b c d x y Tm
+        const y = Number(m[11]);
+        if (lastTmY !== null && Math.abs(y - lastTmY) > 2 && currentLine.trim()) {
+          flushLine();
+        }
+        lastTmY = y;
+      } else if (m[0] === 'T*') {
+        flushLine();
+      }
     }
+    flushLine();
   }
 
-  return chunks;
+  return lines;
 }
 
 /** Ekstrak teks dari file PDF teks (mendukung stream tidak terkompresi & FlateDecode). */
@@ -187,8 +229,8 @@ export async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
   const latin1 = new TextDecoder('latin1').decode(bytes);
   const collected: string[] = [];
 
-  // 1. Cari semua blok stream ... endstream
-  const streamRe = /stream\r?\n/g;
+  // 1. Cari semua blok stream ... endstream (mendukung LF, CRLF, dan CR)
+  const streamRe = /stream(?:\r\n|\n|\r)/g;
   let match: RegExpExecArray | null;
   while ((match = streamRe.exec(latin1)) !== null) {
     const start = match.index + match[0].length;

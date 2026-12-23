@@ -162,15 +162,27 @@ export function parseIndonesianTaskInput(raw: string, now: Date): ParsedTaskInpu
     }
   );
 
-  // Match standalone HH:mm or HH.mm (requires separator + 2 minute digits so "Tugas 2" never matches)
+  // Match standalone HH:mm or 2-digit HH.mm (rejects chapter numbers like "Bab 2.15", versions "v2.05", and prices "15.000")
   if (dueTime === null) {
     working = working.replace(
-      /\b([01]?\d|2[0-3])[:.]([0-5]\d)(?:\s*(?:wib|wita|wit))?\b/gi,
-      (full, hRaw: string, mRaw: string) => {
+      /(^|\s)([01]?\d|2[0-3])(:|\.)([0-5]\d)(?:\s*(wib|wita|wit))?(?=$|[\s.,;)\n])/gi,
+      (full, lead: string, hRaw: string, sep: string, mRaw: string, zone: string | undefined, offset: number, src: string) => {
         if (dueTime !== null) return full;
+        if (sep === '.') {
+          // Reject prices/decimals like 15.000 or 2.150 (trailing digit)
+          const afterIdx = offset + full.length;
+          if (/\d/.test(src[afterIdx] ?? '')) return full;
+          // Single-digit dot numbers (e.g., 2.15, 3.40) only count as time with explicit timezone (WIB/WITA/WIT)
+          if (hRaw.length === 1 && !zone) return full;
+          // Reject chapter/version/currency prefixes right before the number
+          const prefixSlice = src.slice(Math.max(0, offset - 20), offset).trim().toLowerCase();
+          if (/\b(?:bab|subbab|pasal|poin|versi|rp\.?|modul|soal|no\.?|nomor|hal\.?|halaman|bagian|tabel|gambar)$/.test(prefixSlice)) {
+            return full;
+          }
+        }
         dueTime = `${pad2(Number(hRaw))}:${pad2(Number(mRaw))}`;
         hadTimeToken = true;
-        return ' ';
+        return lead;
       }
     );
   }

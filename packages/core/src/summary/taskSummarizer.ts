@@ -102,7 +102,7 @@ function stripNoise(raw: string): string {
     .trim();
 }
 
-function extractExplicitDate(text: string, now: Date): string | null {
+function findFirstExplicitDate(text: string, now: Date): string | null {
   // 1. ISO YYYY-MM-DD
   const iso = text.match(/\b(20\d{2})-([01]?\d)-([0-3]?\d)\b/);
   if (iso) {
@@ -142,17 +142,45 @@ function extractExplicitDate(text: string, now: Date): string | null {
   return null;
 }
 
-function extractExplicitTime(text: string): string | null {
-  // "jam 23:59", "pukul 18.00 WIB", "23:59 WIB"
-  const hhmm = text.match(/\b(?:jam|pukul|pkl\.?)?\s*([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:wib|wita|wit)?\b/i);
-  if (hhmm) {
-    return `${pad2(Number(hhmm[1]))}:${hhmm[2]}`;
+function extractExplicitDate(text: string, now: Date): string | null {
+  // Prioritaskan tanggal yang muncul tepat setelah kata kunci tenggat agar tidak tertukar tanggal pertemuan
+  const cueRe =
+    /\b(?:deadline|tenggat|batas(?:\s+akhir)?|paling\s+lambat|maks(?:imal)?|sebelum|dikumpul\w*|kumpul\w*|due)\b/gi;
+  let cue: RegExpExecArray | null;
+  while ((cue = cueRe.exec(text)) !== null) {
+    const windowSlice = text.slice(cue.index, cue.index + 96);
+    const hit = findFirstExplicitDate(windowSlice, now);
+    if (hit) return hit;
   }
-  // "jam 9 malam", "pukul 8 pagi", "jam 3 sore"
+  return findFirstExplicitDate(text, now);
+}
+
+function findFirstExplicitTime(text: string): string | null {
+  // 1. Format titik dua pasti jam: 23:59, 08:30 (abaikan rasio/versi dengan titik di sekitarnya)
+  const colonTime = text.match(/(?:^|[\s(,])(?:jam|pukul|pkl\.?)?\s*([01]?\d|2[0-3]):([0-5]\d)(?:\s*(?:wib|wita|wit))?(?=$|[\s.,;)\n])/i);
+  if (colonTime) {
+    return `${pad2(Number(colonTime[1]))}:${colonTime[2]}`;
+  }
+
+  // 2. Format titik (18.00 / 21.30) HANYA valid bila didahului jam/pukul/pkl atau diikuti WIB/WITA/WIT
+  // sehingga angka seperti "Bab 2.15", "v2.05", atau "Rp 15.000" tidak pernah salah terbaca sebagai jam.
+  const dotWithPrefix = text.match(/\b(?:jam|pukul|pkl\.?)\s*([01]?\d|2[0-3])\.([0-5]\d)(?=$|[\s,;)\n])/i);
+  if (dotWithPrefix) {
+    return `${pad2(Number(dotWithPrefix[1]))}:${dotWithPrefix[2]}`;
+  }
+  const dotWithZone = text.match(/\b([01]?\d|2[0-3])\.([0-5]\d)\s*(?:wib|wita|wit)\b/i);
+  if (dotWithZone) {
+    return `${pad2(Number(dotWithZone[1]))}:${dotWithZone[2]}`;
+  }
+
+  // 3. Format lisan: "jam 9 malam", "pukul 8 pagi", "jam 12 siang", "jam 12 malam"
   const spoken = text.match(/\b(?:jam|pukul|pkl\.?)\s*([01]?\d|2[0-3])(?:\s*(pagi|siang|sore|malam))?\b/i);
   if (spoken) {
     let hour = Number(spoken[1]);
     const period = spoken[2]?.toLowerCase();
+    if (period === 'malam' && hour === 12) {
+      return '23:59';
+    }
     if ((period === 'sore' || period === 'malam') && hour >= 1 && hour <= 11) {
       hour += 12;
     } else if (period === 'siang' && hour >= 1 && hour <= 4) {
@@ -165,19 +193,38 @@ function extractExplicitTime(text: string): string | null {
   return null;
 }
 
+function extractExplicitTime(text: string): string | null {
+  const cueRe =
+    /\b(?:deadline|tenggat|batas(?:\s+akhir)?|paling\s+lambat|maks(?:imal)?|sebelum|dikumpul\w*|kumpul\w*|due)\b/gi;
+  let cue: RegExpExecArray | null;
+  while ((cue = cueRe.exec(text)) !== null) {
+    const windowSlice = text.slice(cue.index, cue.index + 96);
+    const hit = findFirstExplicitTime(windowSlice);
+    if (hit) return hit;
+  }
+  return findFirstExplicitTime(text);
+}
+
 function extractCourse(text: string, fallbackCourse: string): string {
   if (fallbackCourse) return fallbackCourse.slice(0, LIMITS.COURSE_MAX);
 
+  const cleanCourse = (raw: string) =>
+    raw
+      .replace(/\s*\([^)]*(?:deadline|tenggat|batas|pertemuan|minggu|kumpul|20\d{2})[^)]*\)/gi, '')
+      .replace(/\s+(?:deadline|tenggat|batas)\b.*$/i, '')
+      .trim()
+      .slice(0, LIMITS.COURSE_MAX);
+
   const labeled = text.match(
-    /(?:^|\n)\s*(?:mata\s+kuliah|matkul|mk|course|kelas)\s*[:\-]\s*([^\n,;]{2,80})/i
+    /(?:^|\n)\s*(?:mata\s+kuliah|matkul|mk|course|kelas)\s*[:\-]\s*([^\n,;]{2,90})/i
   );
   if (labeled) {
-    return labeled[1]!.trim().slice(0, LIMITS.COURSE_MAX);
+    return cleanCourse(labeled[1]!);
   }
 
-  const inline = text.match(/\b(?:matkul|mata\s+kuliah|mk)\s+([A-Za-z0-9 &/.-]{2,48})(?=[,.\n]|$)/i);
+  const inline = text.match(/\b(?:matkul|mata\s+kuliah|mk)\s+([A-Za-z0-9 &/.-]{2,48})(?=[,.\n(]|$)/i);
   if (inline) {
-    return inline[1]!.trim().slice(0, LIMITS.COURSE_MAX);
+    return cleanCourse(inline[1]!);
   }
 
   return '';
