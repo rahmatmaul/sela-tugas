@@ -155,3 +155,9 @@ export const IconStop = (p: IconProps) => (
     <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
   </Svg>
 );
+
+export const IconSparkle = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5L4.5 11 10 9l2-5.5Z" />
+  </Svg>
+);

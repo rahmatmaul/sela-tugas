@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FloatingDock, TouchButton, type FloatingDockItem } from '@sela/ui';
 import type { Task, ThemeMode } from '@sela/contracts';
-import { computeScheduledAlarms, parseIndonesianTaskInput } from '@sela/core';
+import { computeScheduledAlarms, parseIndonesianTaskInput, summarizeTaskMaterial } from '@sela/core';
 import {
   consumeAndroidSharedPayload,
   syncAndroidWidgetSummary
@@ -137,15 +137,17 @@ export function App({ initialTab = 'focus' }: AppProps) {
       const shared = consumeAndroidSharedPayload();
       if (shared && (shared.text || shared.imageDataUrl)) {
         const parsed = shared.text
-          ? parseIndonesianTaskInput(shared.text, now())
+          ? summarizeTaskMaterial(shared.text, { now: now(), sourceName: shared.fileName })
           : {
               title: 'Foto dari WhatsApp',
               course: '',
+              description: '',
               dueDate: null,
               dueTime: null,
               priority: 'medium' as const,
               estimatedMinutes: 25,
-              status: 'inbox' as const
+              status: 'inbox' as const,
+              subtasks: []
             };
         const created = await sync.createTask({
           title: parsed.title,
@@ -155,7 +157,8 @@ export function App({ initialTab = 'focus' }: AppProps) {
           priority: parsed.priority,
           status: parsed.status,
           estimatedMinutes: parsed.estimatedMinutes,
-          description: shared.text ?? ''
+          description: parsed.description || shared.text || '',
+          subtasks: parsed.subtasks
         });
         if (shared.imageDataUrl) {
           try {

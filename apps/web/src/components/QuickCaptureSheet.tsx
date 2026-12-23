@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { GlassSheet, TouchButton } from '@sela/ui';
-import { LIMITS } from '@sela/contracts';
+import { LIMITS, type TaskPriority } from '@sela/contracts';
+import { summarizeTaskMaterial, type SummarizedSubtask } from '@sela/core';
 import { useAppServices } from '../providers/AppServicesContext';
 import { parseQuickInput } from '../lib/quickParse';
 import { relativeDueLabel, toIsoDate } from '../lib/dates';
@@ -10,10 +11,11 @@ import {
   validateAttachment,
   type DraftAttachment
 } from '../lib/attachments';
+import { readDocumentText } from '../lib/documentReader';
 import { createTaskWithAttachments, errorMessage } from '../lib/taskActions';
 import { useDictation, useVoiceRecorder, type RecorderStatus } from '../hooks/useMediaCapture';
 import { AttachmentList } from './AttachmentList';
-import { IconCamera, IconDictate, IconMic, IconStop } from './icons';
+import { IconCamera, IconDictate, IconFile, IconMic, IconSparkle, IconStop } from './icons';
 import { formatClock } from '../lib/dates';
 
 export interface QuickCaptureSheetProps {
@@ -43,6 +45,14 @@ function recorderLabel(status: RecorderStatus, elapsed: number): string {
 export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: QuickCaptureSheetProps) {
   const services = useAppServices();
   const [text, setText] = useState(initialText);
+  const [rawMaterial, setRawMaterial] = useState('');
+  const [summaryCourse, setSummaryCourse] = useState('');
+  const [summaryDescription, setSummaryDescription] = useState('');
+  const [summaryPriority, setSummaryPriority] = useState<TaskPriority | null>(null);
+  const [summaryMinutes, setSummaryMinutes] = useState<number | null>(null);
+  const [summarySubtasks, setSummarySubtasks] = useState<SummarizedSubtask[]>([]);
+  const [summaryNotice, setSummaryNotice] = useState<string | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
   const [dateOverride, setDateOverride] = useState('');
   const [timeOverride, setTimeOverride] = useState('');
   const [drafts, setDrafts] = useState<DraftAttachment[]>([]);
@@ -50,13 +60,24 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const docRef = useRef<HTMLInputElement>(null);
   const previewUrls = useRef(new Map<string, string>());
 
   const now = services.now();
   const parsed = parseQuickInput(text, now);
+  const effectiveTitle = parsed.title;
+  const effectiveCourse = parsed.course || summaryCourse;
+  const effectivePriority = summaryPriority ?? parsed.priority;
+  const effectiveMinutes = summaryMinutes ?? parsed.estimatedMinutes;
   const effectiveDate = dateOverride || parsed.dueDate || '';
   const effectiveTime = timeOverride || (effectiveDate ? (parsed.dueTime ?? LIMITS.DEFAULT_DUE_TIME) : '');
-  const dirty = text.trim().length > 0 || drafts.length > 0 || dateOverride !== '' || timeOverride !== '';
+  const dirty =
+    text.trim().length > 0 ||
+    rawMaterial.trim().length > 0 ||
+    summaryDescription.trim().length > 0 ||
+    drafts.length > 0 ||
+    dateOverride !== '' ||
+    timeOverride !== '';
 
   const draftsRef = useRef<DraftAttachment[]>([]);
   draftsRef.current = drafts;
@@ -95,6 +116,13 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
 
   const reset = useCallback(() => {
     setText('');
+    setRawMaterial('');
+    setSummaryCourse('');
+    setSummaryDescription('');
+    setSummaryPriority(null);
+    setSummaryMinutes(null);
+    setSummarySubtasks([]);
+    setSummaryNotice(null);
     setDateOverride('');
     setTimeOverride('');
     for (const url of previewUrls.current.values()) URL.revokeObjectURL?.(url);
@@ -104,6 +132,32 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
     setConfirmDiscard(false);
     recorder.reset();
   }, [recorder]);
+
+  const applyAutoSummary = useCallback(
+    (sourceText: string, sourceName?: string) => {
+      const candidate = sourceText.trim();
+      if (!candidate) {
+        setError('Tempel chat WA/catatan tugas atau lampirkan file PDF/Word/TXT terlebih dahulu.');
+        return;
+      }
+      setError(null);
+      const summary = summarizeTaskMaterial(candidate, { now: services.now(), sourceName });
+      setText(summary.title);
+      setSummaryCourse(summary.course);
+      setSummaryDescription(summary.description);
+      setSummaryPriority(summary.priority);
+      setSummaryMinutes(summary.estimatedMinutes);
+      setSummarySubtasks(summary.subtasks);
+      if (summary.dueDate) setDateOverride(summary.dueDate);
+      if (summary.dueTime) setTimeOverride(summary.dueTime);
+      setSummaryNotice(
+        summary.subtasks.length > 0
+          ? `Dirapikan otomatis: 1 ringkasan jelas + ${summary.subtasks.length} langkah sub-tugas.`
+          : 'Dirapikan otomatis menjadi judul dan ringkasan inti yang jelas.'
+      );
+    },
+    [services]
+  );
 
   const requestClose = useCallback(() => {
     if (recorder.status === 'recording') recorder.stop();
@@ -137,13 +191,15 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
       const task = await createTaskWithAttachments(
         services,
         {
-          title: parsed.title,
-          course: parsed.course,
-          priority: parsed.priority,
+          title: effectiveTitle,
+          course: effectiveCourse,
+          description: summaryDescription || rawMaterial.trim().slice(0, LIMITS.DESCRIPTION_MAX),
+          priority: effectivePriority,
           status: mode === 'inbox' ? 'inbox' : 'active',
           dueDate: effectiveDate || null,
           dueTime: effectiveDate ? effectiveTime : null,
-          estimatedMinutes: parsed.estimatedMinutes
+          estimatedMinutes: effectiveMinutes,
+          subtasks: summarySubtasks
         },
         drafts
       );
@@ -157,17 +213,32 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
     }
   };
 
-  const onPickFiles = (files: FileList | null) => {
+  const onPickFiles = async (files: FileList | null) => {
     if (!files) return;
-    for (const file of Array.from(files)) {
-      addDraft({ name: file.name, mimeType: file.type || 'application/octet-stream', sizeBytes: file.size, blob: file });
+    setSummarizing(true);
+    try {
+      for (const file of Array.from(files)) {
+        addDraft({ name: file.name, mimeType: file.type || 'application/octet-stream', sizeBytes: file.size, blob: file });
+        const extracted = await readDocumentText(file);
+        if (extracted.supported && extracted.text) {
+          const combined = rawMaterial.trim() ? `${rawMaterial.trim()}\n\n${extracted.text}` : extracted.text;
+          setRawMaterial(combined.slice(0, LIMITS.DESCRIPTION_MAX));
+          applyAutoSummary(combined, file.name);
+        } else if (extracted.notice) {
+          setSummaryNotice(extracted.notice);
+        }
+      }
+    } finally {
+      setSummarizing(false);
+      if (fileRef.current) fileRef.current.value = '';
+      if (docRef.current) docRef.current.value = '';
     }
-    if (fileRef.current) fileRef.current.value = '';
   };
 
   const recording = recorder.status === 'recording' || recorder.status === 'requesting';
   const full = drafts.length >= LIMITS.MAX_ATTACHMENTS;
-  const statusText = recorder.error ?? dictation.error ?? recorderLabel(recorder.status, recorder.elapsed);
+  const statusText =
+    recorder.error ?? dictation.error ?? summaryNotice ?? recorderLabel(recorder.status, recorder.elapsed);
 
   return (
     <GlassSheet open={open} title="Tangkap cepat" onClose={requestClose}>
@@ -195,16 +266,73 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
           <code>#matkul</code> untuk mata kuliah, <code>!tinggi</code> untuk prioritas, "besok 23:59" untuk tenggat.
         </p>
 
-        {text.trim() && (
+        {(text.trim() || summaryCourse) && (
           <ul className="chips" aria-label="Hasil baca cepat">
-            <li className="chip">{parsed.title || LIMITS.DEFAULT_INBOX_TITLE}</li>
-            {parsed.course && <li className="chip">#{parsed.course}</li>}
-            <li className="chip">Prioritas {PRIORITY_LABEL[parsed.priority]}</li>
+            <li className="chip">{effectiveTitle || LIMITS.DEFAULT_INBOX_TITLE}</li>
+            {effectiveCourse && <li className="chip">#{effectiveCourse}</li>}
+            <li className="chip">Prioritas {PRIORITY_LABEL[effectivePriority]}</li>
+            <li className="chip sela-tabular">~{effectiveMinutes}m</li>
             <li className="chip sela-tabular">
               {relativeDueLabel(effectiveDate || null, effectiveTime || null, toIsoDate(now))}
             </li>
           </ul>
         )}
+
+        <div className="summary-box">
+          <label className="field">
+            <span className="field-label">Bahan mentah / tempel chat WA (opsional — bisa dirapikan otomatis)</span>
+            <textarea
+              className="input summary-textarea"
+              rows={3}
+              value={rawMaterial}
+              maxLength={LIMITS.DESCRIPTION_MAX}
+              placeholder="Tempel pengumuman tugas dari WA dosen, catatan kuliah acak, atau lampirkan file Word (.docx) / PDF..."
+              onChange={(e) => setRawMaterial(e.target.value)}
+            />
+          </label>
+          <div className="summary-actions">
+            <TouchButton
+              variant="glass"
+              disabled={summarizing || (!rawMaterial.trim() && !text.trim())}
+              onClick={() => applyAutoSummary(rawMaterial.trim() || text.trim())}
+            >
+              <IconSparkle /> {summarizing ? 'Membaca dokumen…' : 'Rapikan & Ringkas Otomatis'}
+            </TouchButton>
+          </div>
+
+          {(summaryDescription || summarySubtasks.length > 0) && (
+            <div className="summary-preview" data-testid="auto-summary-preview">
+              <div className="summary-preview-head">
+                <strong>Hasil Ringkasan Otomatis</strong>
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    setSummaryDescription('');
+                    setSummarySubtasks([]);
+                    setSummaryCourse('');
+                    setSummaryPriority(null);
+                    setSummaryMinutes(null);
+                    setSummaryNotice(null);
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
+              {summaryDescription && <pre className="summary-text">{summaryDescription}</pre>}
+              {summarySubtasks.length > 0 && (
+                <ul className="summary-subtasks" aria-label="Langkah sub-tugas hasil ringkasan">
+                  {summarySubtasks.map((st, idx) => (
+                    <li key={`${st.title}-${idx}`}>
+                      <span>{st.title}</span>
+                      <span className="sela-tabular">{st.estimatedMinutes}m</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="capture-when">
           <label className="field">
@@ -231,6 +359,9 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
           <TouchButton variant="glass" onClick={() => fileRef.current?.click()} disabled={full}>
             <IconCamera /> Lampirkan Foto
           </TouchButton>
+          <TouchButton variant="glass" onClick={() => docRef.current?.click()} disabled={full || summarizing}>
+            <IconFile /> PDF / Word / TXT
+          </TouchButton>
           {recording ? (
             <TouchButton variant="danger" onClick={recorder.stop}>
               <IconStop /> Stop VN
@@ -255,7 +386,16 @@ export function QuickCaptureSheet({ open, onClose, onSaved, initialText = '' }: 
             multiple
             hidden
             data-testid="capture-file"
-            onChange={(e) => onPickFiles(e.target.files)}
+            onChange={(e) => void onPickFiles(e.target.files)}
+          />
+          <input
+            ref={docRef}
+            type="file"
+            accept=".pdf,.docx,.txt,.md,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+            multiple
+            hidden
+            data-testid="capture-doc"
+            onChange={(e) => void onPickFiles(e.target.files)}
           />
         </div>
         <p className="status-line" role="status" aria-live="polite" data-recorder={recorder.status}>

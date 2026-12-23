@@ -342,44 +342,44 @@
                 </div>
               </div>
 
-              <!-- Animated 3-Lane Data Flow Diagram -->
-              <div class="engine-diagram" aria-label="Alur sinkronisasi dari satu input ke tiga perangkat">
-                <svg viewBox="0 0 460 116" fill="none" role="img" aria-label="Satu input diproses Smart Parser lalu disinkronkan ke HP Android, Web Online, dan Desktop Sela Notch">
-                  <rect x="6" y="34" width="108" height="48" rx="10" class="diag-node" />
-                  <text x="60" y="55" text-anchor="middle" class="diag-title">1 Input</text>
-                  <text x="60" y="71" text-anchor="middle" class="diag-sub">Ketik / Share WA</text>
+              <!-- Animated 3-Lane Data Flow Diagram (Bahasa Pengguna Awam) -->
+              <div class="engine-diagram" aria-label="Alur otomatis dari catat sekali lalu muncul di semua perangkat">
+                <svg viewBox="0 0 460 116" fill="none" role="img" aria-label="Catat sekali lewat ketik, foto, PDF, atau Word; otomatis dirapikan dan disinkronkan ke HP, Laptop, dan Web">
+                  <rect x="4" y="32" width="114" height="52" rx="10" class="diag-node" />
+                  <text x="61" y="54" text-anchor="middle" class="diag-title">Catat 1 Kali</text>
+                  <text x="61" y="70" text-anchor="middle" class="diag-sub">Ketik · Foto · PDF/Word</text>
 
-                  <path d="M114 58 H166" class="diag-line" />
+                  <path d="M118 58 H162" class="diag-line" />
                   <circle r="3.5" class="diag-dot">
-                    <animateMotion dur="1.8s" repeatCount="indefinite" path="M114 58 H166" />
+                    <animateMotion dur="1.8s" begin="0s" repeatCount="indefinite" path="M118 58 H162" />
                   </circle>
 
-                  <rect x="166" y="26" width="128" height="64" rx="12" class="diag-node diag-node-core" />
-                  <text x="230" y="53" text-anchor="middle" class="diag-title">Sela Core</text>
-                  <text x="230" y="70" text-anchor="middle" class="diag-sub">Parser + Cloud Sync</text>
+                  <rect x="162" y="24" width="136" height="68" rx="12" class="diag-node diag-node-core" />
+                  <text x="230" y="52" text-anchor="middle" class="diag-title">Otomatis Rapi</text>
+                  <text x="230" y="69" text-anchor="middle" class="diag-sub">Ringkas + Sinkron Cloud</text>
 
-                  <path d="M294 58 C 320 58, 320 20, 348 20" class="diag-line" />
-                  <path d="M294 58 H348" class="diag-line" />
-                  <path d="M294 58 C 320 58, 320 96, 348 96" class="diag-line" />
+                  <path d="M298 58 C 322 58, 322 20, 346 20" class="diag-line" />
+                  <path d="M298 58 H346" class="diag-line" />
+                  <path d="M298 58 C 322 58, 322 96, 346 96" class="diag-line" />
 
                   <circle r="3" class="diag-dot">
-                    <animateMotion dur="2.1s" begin="-0.4s" repeatCount="indefinite" path="M294 58 C 320 58, 320 20, 348 20" />
+                    <animateMotion dur="2.1s" begin="-0.4s" repeatCount="indefinite" path="M298 58 C 322 58, 322 20, 346 20" />
                   </circle>
                   <circle r="3" class="diag-dot">
-                    <animateMotion dur="2.1s" begin="-1.1s" repeatCount="indefinite" path="M294 58 H348" />
+                    <animateMotion dur="2.1s" begin="-1.1s" repeatCount="indefinite" path="M298 58 H346" />
                   </circle>
                   <circle r="3" class="diag-dot">
-                    <animateMotion dur="2.1s" begin="-1.7s" repeatCount="indefinite" path="M294 58 C 320 58, 320 96, 348 96" />
+                    <animateMotion dur="2.1s" begin="-1.7s" repeatCount="indefinite" path="M298 58 C 322 58, 322 96, 346 96" />
                   </circle>
 
-                  <rect x="348" y="4" width="106" height="32" rx="8" class="diag-node" />
-                  <text x="401" y="24" text-anchor="middle" class="diag-lane">HP Android</text>
+                  <rect x="346" y="4" width="110" height="32" rx="8" class="diag-node" />
+                  <text x="401" y="24" text-anchor="middle" class="diag-lane">Muncul di HP</text>
 
-                  <rect x="348" y="42" width="106" height="32" rx="8" class="diag-node" />
-                  <text x="401" y="62" text-anchor="middle" class="diag-lane">Laptop Notch</text>
+                  <rect x="346" y="42" width="110" height="32" rx="8" class="diag-node" />
+                  <text x="401" y="62" text-anchor="middle" class="diag-lane">Muncul di Laptop</text>
 
-                  <rect x="348" y="80" width="106" height="32" rx="8" class="diag-node" />
-                  <text x="401" y="100" text-anchor="middle" class="diag-lane">Web Online</text>
+                  <rect x="346" y="80" width="110" height="32" rx="8" class="diag-node" />
+                  <text x="401" y="100" text-anchor="middle" class="diag-lane">Muncul di Web</text>
                 </svg>
               </div>
             </div>
@@ -456,9 +456,9 @@
                   tangkap cepat berada tepat di jangkauan ibu jari.
                 </p>
                 <ul class="feature-points">
-                  <li><strong>Share dari WhatsApp:</strong> Bagikan teks pengumuman atau foto tugas dari grup WA langsung ke Sela Tugas.</li>
-                  <li><strong>Widget Layar Utama:</strong> Lihat hitung mundur tugas terdekat langsung dari beranda Android.</li>
-                  <li><strong>Alarm Native + Snooze 2 Jam:</strong> Pengingat tetap berbunyi walau aplikasi ditutup, lengkap tombol tunda atau selesai.</li>
+                  <li><strong>Auto-Summary Lokal (Offline):</strong> Tempel chat WA dosen yang berantakan atau lampirkan file <strong>Word (.docx), PDF teks, & TXT</strong> → otomatis dirapikan jadi ringkasan jelas + checklist sub-tugas.</li>
+                  <li><strong>Share Foto dari WhatsApp:</strong> Bagikan foto papan tulis/screenshot dari grup WA langsung ke Sela Tugas, plus rekam VN maks 60 detik.</li>
+                  <li><strong>Widget & Alarm Native:</strong> Hitung mundur tugas terdekat di layar utama + alarm tetap berbunyi walau aplikasi ditutup (Snooze 2 jam / Selesai).</li>
                 </ul>
               </article>
 
@@ -565,6 +565,10 @@
                 <div>
                   <dt>Desktop Windows (Sela Notch)</dt>
                   <dd><strong class="tabular">10.3 MB</strong> — Dikompilasi native dengan <strong>Rust + Tauri v2</strong>, jauh lebih ringan dibanding aplikasi Electron.</dd>
+                </div>
+                <div>
+                  <dt>Auto-Summary & Dokumen</dt>
+                  <dd><strong>Mesin NLP Lokal (0 MB Model Berat)</strong> — Merapikan chat WA berantakan, dikte suara, serta membaca <strong>Word (.docx), PDF teks, dan TXT</strong> 100% offline dalam &lt; 10ms di HP standar.</dd>
                 </div>
                 <div>
                   <dt>Kompatibilitas Perangkat</dt>
