@@ -1,121 +1,708 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-type="software">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0a1216">
-    <meta name="description" content="Sela Tugas membantu mahasiswa mencatat tugas kuliah, melihat tenggat, dan mencicilnya saat ada waktu. Unduh untuk Android atau Windows.">
-    <title>Sela Tugas · Temukan waktu buat mulai</title>
-    <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
-    <link rel="preload" href="media/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta name="theme-color" content="#081115" />
+    <meta
+      name="description"
+      content="Sela Tugas v2.0 — Aplikasi pencatat & pencicil tugas kuliah lintas Android (469 KB), Windows Sela Notch Rust (10.3 MB), dan Web Online. Tangkap dalam 3 detik, cicil di sela 15 menit, sinkron otomatis."
+    />
+    <title>Sela Tugas v2.0 · Catat 3 Detik, Beres di Sela Waktu</title>
+    <link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="media/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="media/sela-notch.webp" as="image" type="image/webp" />
+    <link rel="preload" href="media/sela-timeline.webp" as="image" type="image/webp" />
+    <link rel="stylesheet" href="style.css" />
     <script defer src="landing.js"></script>
   </head>
   <body>
-    <a class="skip" href="#konten">Ke konten utama</a>
-    <header class="site-header frame">
-      <a class="brand" href="./" aria-label="Sela Tugas, halaman perkenalan">
-        <img src="../icons/icon.svg" width="34" height="34" alt="">
-        Sela Tugas
-      </a>
-      <nav aria-label="Navigasi halaman">
-        <a class="nav-demo" href="#demo">Demo</a>
-        <a class="nav-download" href="#unduh">Unduh<span aria-hidden="true">↓</span></a>
-      </nav>
+    <a class="skip" href="#konten">Lewati ke konten utama</a>
+
+    <header class="site-header-wrap">
+      <div class="site-header frame">
+        <a class="brand" href="./" aria-label="Sela Tugas, halaman pengenalan produk">
+          <img src="../icons/icon.svg" width="32" height="32" alt="" />
+          <span>Sela Tugas</span>
+        </a>
+        <nav class="site-nav" aria-label="Navigasi utama">
+          <a href="#banding">Kenapa Beda</a>
+          <a href="#coba">Coba Langsung</a>
+          <a href="#platform">Fitur</a>
+          <a href="#spesifikasi">Spesifikasi</a>
+          <a class="nav-download" href="#unduh">
+            Unduh
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 3v9m0 0-3.5-3.5M8 12l3.5-3.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </nav>
+      </div>
     </header>
+
     <main id="konten">
-      <section class="hero" aria-labelledby="judul">
+      <!-- 1. HERO: 3D SPATIAL DUAL-DEVICE STAGE -->
+      <section class="hero" id="awal" aria-labelledby="judul-hero">
+        <div class="hero-ambient" aria-hidden="true"></div>
         <div class="hero-layout frame">
           <div class="hero-copy">
-            <h1 id="judul"><span>Banyak tugas.</span><span>Mulai dari</span><span>satu.</span></h1>
-            <p>Catat tugas kuliah, lihat tenggat, lalu cicil saat ada sela.</p>
+            <h1 id="judul-hero">
+              <span>Tugas kuliah.</span>
+              <span>Beres di sela</span>
+              <span class="accent">waktu.</span>
+            </h1>
+            <p class="hero-lead">
+              Bukan sekadar catatan yang tenggelam di grup WA. Sela Tugas menangkap tugas dalam
+              <strong>3 detik</strong>, menyinkronkannya otomatis ke <strong>HP, Web, dan tepi atas layar laptop</strong>,
+              lalu membantu kamu mencicilnya saat ada waktu luang 15 menit.
+            </p>
+
+            <div class="hero-facts" aria-label="Ringkasan performa aplikasi">
+              <div class="fact-item">
+                <strong class="tabular">469 KB</strong>
+                <span>APK Android ringan</span>
+              </div>
+              <div class="fact-item">
+                <strong class="tabular">10.3 MB</strong>
+                <span>Notch Windows (Rust)</span>
+              </div>
+              <div class="fact-item">
+                <strong class="tabular">0 Klik</strong>
+                <span>Sinkron HP ↔ Laptop</span>
+              </div>
+            </div>
+
             <div class="hero-actions">
-              <a class="button button-primary" href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-android.apk">Unduh Android <span aria-hidden="true">↓</span></a>
-              <a class="button button-quiet" href="#demo">Lihat demo <span aria-hidden="true">↘</span></a>
+              <a
+                class="button button-primary"
+                href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-android.apk"
+              >
+                <span>Unduh Android</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 2.5v8.5m0 0L4.5 7.5M8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+              <a class="button button-outline" href="../">
+                <span>Buka Web App</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M5.5 3.5h7v7m0-7-9 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+              <a class="button button-quiet" href="#coba">
+                <span>Coba Cara Kerjanya</span>
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 3v10m0 0-4-4m4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
             </div>
           </div>
-          <div class="hero-stage">
-            <div class="orbit" aria-hidden="true"></div>
-            <div class="desktop-device">
-              <div class="desktop-top" aria-hidden="true"></div>
-              <img src="media/sela-notch.webp" width="1440" height="576" alt="Sela Notch di Windows, menampilkan tugas dan tenggat di bagian atas layar.">
-            </div>
-            <div class="phone-device">
-              <img src="media/sela-timeline.webp" width="650" height="1407" alt="Timeline Sela Tugas di HP, dengan radar tenggat 14 hari." fetchpriority="high">
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <section class="demo" id="demo" aria-labelledby="demo-title">
-        <div class="demo-layout frame">
-          <div class="demo-copy">
-            <h2 id="demo-title">Dari catat<br>ke fokus.</h2>
-            <p>Punya 15 menit sebelum kelas? Lihat cara satu tugas masuk ke Timeline, lalu mulai dicicil di Mode Sela.</p>
-            <ol class="demo-steps">
-              <li><strong>Catat tugas</strong><span>Simpan judul, tenggat, dan mata kuliah.</span></li>
-              <li><strong>Lihat Timeline</strong><span>Cek tenggat yang paling dekat.</span></li>
-              <li><strong>Mulai Mode Sela</strong><span>Kerjakan satu tugas dengan timer fokus.</span></li>
-            </ol>
-          </div>
-          <figure class="demo-player">
-            <video controls playsinline preload="none" loading="lazy" poster="media/demo-poster.webp" width="390" height="740" aria-label="Video demo Sela Tugas tanpa narasi">
-              <source src="media/demo-sela.mp4" type="video/mp4">
-              <a href="media/demo-sela.mp4">Buka video demo</a>
-            </video>
-            <figcaption>Rekaman Sela Tugas versi web di layar HP</figcaption>
-          </figure>
-        </div>
-      </section>
+          <div class="hero-stage" id="hero-3d-stage" aria-label="Tampilan 3D Sela Tugas di Windows dan Android">
+            <div class="stage-rig" id="hero-3d-rig">
+              <div class="orbit orbit-a" aria-hidden="true"></div>
+              <div class="orbit orbit-b" aria-hidden="true"></div>
 
-      <section class="windows-feature" aria-labelledby="notch-title">
-        <div class="windows-layout frame">
-          <div class="windows-copy">
-            <h2 id="notch-title">Tugas di<br>tepi layar.</h2>
-            <p>Di Windows, buka Sela Notch dari tepi atas layar atau tekan <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd>.</p>
-            <a class="text-link" href="#windows">Ke unduhan Windows <span aria-hidden="true">↘</span></a>
-          </div>
-          <figure class="windows-screen">
-            <img src="media/sela-notch.webp" width="1440" height="576" loading="lazy" alt="Jemuran Tugas di Sela Notch, dengan tiga kartu tugas tersusun berdasarkan tenggat.">
-          </figure>
-        </div>
-      </section>
+              <!-- 3D Sync Motion Beam arcing cleanly from Phone top into Desktop Sela Notch -->
+              <svg class="sync-beam" viewBox="0 0 560 440" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="beam-grad" x1="420" y1="120" x2="170" y2="95" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#78ead0" stop-opacity="0.95" />
+                    <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.85" />
+                    <stop offset="100%" stop-color="#78ead0" stop-opacity="0.25" />
+                  </linearGradient>
+                </defs>
+                <path
+                  id="beam-path"
+                  class="beam-track"
+                  d="M422 108 C 350 22, 245 20, 175 88"
+                  stroke="url(#beam-grad)"
+                  stroke-width="2.25"
+                  stroke-dasharray="5 6"
+                />
+                <circle class="beam-pulse" r="4.5" fill="#78ead0">
+                  <animateMotion dur="2.6s" begin="0s" repeatCount="indefinite" path="M422 108 C 350 22, 245 20, 175 88" />
+                </circle>
+                <circle class="beam-pulse beam-pulse-2" r="3" fill="#c2fff1">
+                  <animateMotion dur="2.6s" begin="-1.3s" repeatCount="indefinite" path="M422 108 C 350 22, 245 20, 175 88" />
+                </circle>
+              </svg>
 
-      <section class="downloads" id="unduh" aria-labelledby="unduh-title">
-        <div class="download-layout frame">
-          <div class="download-copy">
-            <h2 id="unduh-title">Coba Sela<br>Tugas.</h2>
-            <p>Pilih perangkat yang mau kamu pakai.</p>
-          </div>
-          <div class="platforms">
-            <div class="platform">
-              <div><h3>Android</h3><p>Instal lewat file APK.</p></div>
-              <a class="button button-primary" href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-android.apk">Unduh Android <span aria-hidden="true">↓</span></a>
-            </div>
-            <div class="platform" id="windows" tabindex="-1">
-              <div><h3>Windows</h3><p>Buka installer EXE di laptop Windows 10 atau 11.</p></div>
-              <a class="button button-outline" href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-windows-notch.exe">Unduh Windows <span aria-hidden="true">↓</span></a>
-              <div class="handoff" id="handoff" hidden>
-                <button class="text-link" id="copy-windows" type="button">Salin link untuk laptop <span aria-hidden="true">↗</span></button>
-                <p>Kirim link ke diri sendiri, lalu buka di laptop.</p>
-                <p class="copy-status" id="copy-status" role="status"></p>
-                <div hidden id="copy-fallback">
-                  <label for="windows-link">Link unduhan Windows</label>
-                  <input id="windows-link" type="url" readonly>
+              <!-- Layer 2: 3D Windows Monitor with Sela Notch -->
+              <div class="device-3d desktop-device">
+                <div class="desktop-top" aria-hidden="true">
+                  <span class="cam-dot"></span>
+                </div>
+                <img
+                  src="media/sela-notch.webp"
+                  width="1440"
+                  height="576"
+                  alt="Sela Notch di layar atas Windows menampilkan deretan kartu tugas sesuai tenggat."
+                  fetchpriority="high"
+                />
+                <div class="device-sheen" aria-hidden="true"></div>
+              </div>
+
+              <!-- Layer 3: 3D Android Smartphone -->
+              <div class="device-3d phone-device">
+                <div class="phone-speaker" aria-hidden="true"></div>
+                <img
+                  src="media/sela-timeline.webp"
+                  width="650"
+                  height="1407"
+                  alt="Tampilan Timeline dan Radar 14 Hari Sela Tugas di HP Android."
+                  fetchpriority="high"
+                />
+                <div class="device-sheen" aria-hidden="true"></div>
+              </div>
+
+              <!-- Layer 4: Floating 3D Sync Card -->
+              <div class="floating-chip" aria-hidden="true">
+                <span class="chip-dot"></span>
+                <div class="chip-text">
+                  <strong>Makalah IMK · Besok 23:59</strong>
+                  <span>Dicatat di HP → langsung nempel di Laptop</span>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. KENAPA BEDA DARI CATAT DI WA? (LIGHT EDITORIAL SURFACE) -->
+      <section class="compare-section surface-light" id="banding" aria-labelledby="judul-banding">
+        <div class="frame section-pad">
+          <div class="section-head split-head" data-reveal>
+            <h2 id="judul-banding">Kenapa tidak cukup catat di WA?</h2>
+            <p class="section-lead">
+              Banyak mahasiswa menaruh tugas di chat WA pribadi atau Notes HP. Masalahnya bukan lupa mencatat —
+              melainkan lupa membuka catatannya lagi sampai malam H-1.
+            </p>
+          </div>
+
+          <div class="compare-table" role="region" aria-label="Perbandingan mencatat di WA versus Sela Tugas">
+            <div class="compare-row compare-row-head" aria-hidden="true">
+              <span>Situasi Kuliah</span>
+              <span>Chat WA / Notes Biasa</span>
+              <span>Sela Tugas v2.0</span>
+            </div>
+
+            <div class="compare-row" data-reveal>
+              <div class="compare-topic">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <strong>Dosen kasih tugas mendadak di kelas</strong>
+              </div>
+              <p class="compare-old">Harus ketik manual lalu langsung tenggelam ketimpa pesan, foto, dan link baru.</p>
+              <p class="compare-new">Ketik 1 baris, foto papan tulis, rekam suara 60 detik, atau langsung <strong>Share dari grup WA kelas</strong>.</p>
+            </div>
+
+            <div class="compare-row" data-reveal>
+              <div class="compare-topic">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.75" />
+                  <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <strong>Ada jeda kosong 15–25 menit antar kelas</strong>
+              </div>
+              <p class="compare-old">Bingung mulai dari tugas mana karena terasa terlalu besar, akhirnya malah scroll medsos.</p>
+              <p class="compare-new"><strong>Mode Sela</strong> memilihkan 1 langkah kecil yang pas dengan waktu kosongmu + menyalakan timer fokus.</p>
+            </div>
+
+            <div class="compare-row" data-reveal>
+              <div class="compare-topic">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="1.75" />
+                  <path d="M8 2v4M16 2v4M3 10h18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                </svg>
+                <strong>Minggu depan 4 tugas kumpul di hari sama</strong>
+              </div>
+              <p class="compare-old">Baru sadar ketika sudah mepet H-1 malam dan akhirnya sistem kebut semalam.</p>
+              <p class="compare-new"><strong>Radar 14 Hari</strong> memberi peringatan penumpukan jauh-jauh hari saat ada ≥ 3 tenggat di satu tanggal.</p>
+            </div>
+
+            <div class="compare-row" data-reveal>
+              <div class="compare-topic">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.75" />
+                  <path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                </svg>
+                <strong>Pulang ke kosan lalu buka laptop</strong>
+              </div>
+              <p class="compare-old">Harus buka HP atau WA Web lagi untuk mencari catatan tugas yang disimpan di kampus.</p>
+              <p class="compare-new"><strong>Sela Notch</strong> menempel tipis di atas layar Windows dan menyinkronkan tugas dari HP secara otomatis.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. INTERACTIVE PLAYGROUND & 3D FLOW PIPELINE (DARK STUDIO) -->
+      <section class="playground-section" id="coba" aria-labelledby="judul-coba">
+        <div class="frame section-pad">
+          <div class="section-head split-head" data-reveal>
+            <h2 id="judul-coba">Ketik satu kalimat. Langsung jadi jadwal.</h2>
+            <p class="section-lead">
+              Coba sendiri di bawah ini. Tulis tugas seperti gaya chatting biasa — mesin Smart Parser Bahasa Indonesia
+              otomatis memisahkan judul, mata kuliah, tenggat, prioritas, dan lama cicilannya.
+            </p>
+          </div>
+
+          <div class="parser-lab" data-reveal>
+            <div class="parser-input-pane">
+              <label class="parser-label" for="parser-input">Coba ketik atau pilih contoh kalimat mahasiswa</label>
+              <div class="parser-input-box">
+                <input
+                  id="parser-input"
+                  type="text"
+                  value="Makalah IMK besok 23:59 #IMK !tinggi ~45m"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-describedby="parser-hint"
+                />
+                <button type="button" class="parser-reset-btn" id="parser-try-btn">Uji</button>
+              </div>
+              <p class="parser-hint" id="parser-hint">
+                Tips: pakai <code>besok</code> / <code>lusa</code> / <code>jumat</code>, jam <code>18:00</code>,
+                tag <code>#Matkul</code>, prioritas <code>!tinggi</code>, dan durasi <code>~25m</code>.
+              </p>
+
+              <div class="preset-chips" role="group" aria-label="Contoh kalimat cepat">
+                <button type="button" class="preset-chip is-active" data-preset="Makalah IMK besok 23:59 #IMK !tinggi ~45m">
+                  Makalah IMK besok 23:59 #IMK !tinggi ~45m
+                </button>
+                <button type="button" class="preset-chip" data-preset="Revisi ERD basis data lusa 18:00 #Basdat ~25m">
+                  Revisi ERD basis data lusa 18:00 #Basdat ~25m
+                </button>
+                <button type="button" class="preset-chip" data-preset="Slide presentasi jaringan jumat 09:00 #Jarkom !sedang ~15m">
+                  Slide presentasi jaringan jumat 09:00 #Jarkom !sedang ~15m
+                </button>
+                <button type="button" class="preset-chip" data-preset="Foto catatan papan tulis kalkulus #Kalkulus">
+                  Foto catatan papan tulis kalkulus #Kalkulus
+                </button>
+              </div>
+
+              <dl class="parsed-grid" aria-live="polite">
+                <div class="parsed-cell">
+                  <dt>Judul Tugas</dt>
+                  <dd id="out-title">Makalah IMK</dd>
+                </div>
+                <div class="parsed-cell">
+                  <dt>Mata Kuliah</dt>
+                  <dd id="out-course">IMK</dd>
+                </div>
+                <div class="parsed-cell">
+                  <dt>Tenggat</dt>
+                  <dd id="out-due" class="tabular">Besok · 23:59 WIB</dd>
+                </div>
+                <div class="parsed-cell">
+                  <dt>Prioritas</dt>
+                  <dd id="out-priority">Tinggi</dd>
+                </div>
+                <div class="parsed-cell">
+                  <dt>Slot Mode Sela</dt>
+                  <dd id="out-duration" class="tabular">45 menit</dd>
+                </div>
+                <div class="parsed-cell">
+                  <dt>Masuk ke</dt>
+                  <dd id="out-status">Timeline Aktif</dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- 3D Interactive Clothesline ("Jemuran Tugas") Card Preview -->
+            <div class="parser-visual-pane" aria-label="Pratinjau 3D kartu gantung Sela Notch">
+              <div class="clothesline-stage">
+                <div class="clothesline-bar" aria-hidden="true">
+                  <span class="bar-label">JEMURAN TUGAS · SELA NOTCH</span>
+                  <span class="bar-live">Live Preview</span>
+                </div>
+                <div class="clothesline-wire" aria-hidden="true"></div>
+                <div class="hang-card-3d" id="hang-card-3d">
+                  <div class="hang-pin" aria-hidden="true"></div>
+                  <div class="hang-top">
+                    <span class="hang-course" id="card-course">IMK</span>
+                    <span class="hang-badge hang-badge-high tabular" id="card-due">Besok 23:59</span>
+                  </div>
+                  <h3 class="hang-title" id="card-title">Makalah IMK</h3>
+                  <div class="hang-meta">
+                    <span id="card-priority">Prioritas tinggi</span>
+                    <span class="tabular" id="card-duration">Cicilan 45m</span>
+                  </div>
+                  <div class="hang-footer">
+                    <span class="hang-sela-pill">
+                      <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                        <path d="M3 2.2v7.6L9.5 6 3 2.2Z" />
+                      </svg>
+                      Mulai Mode Sela
+                    </span>
+                    <span class="hang-target" id="card-status">HP · Web · Laptop</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Animated 3-Lane Data Flow Diagram -->
+              <div class="engine-diagram" aria-label="Alur sinkronisasi dari satu input ke tiga perangkat">
+                <svg viewBox="0 0 460 116" fill="none" role="img" aria-label="Satu input diproses Smart Parser lalu disinkronkan ke HP Android, Web Online, dan Desktop Sela Notch">
+                  <rect x="6" y="34" width="108" height="48" rx="10" class="diag-node" />
+                  <text x="60" y="55" text-anchor="middle" class="diag-title">1 Input</text>
+                  <text x="60" y="71" text-anchor="middle" class="diag-sub">Ketik / Share WA</text>
+
+                  <path d="M114 58 H166" class="diag-line" />
+                  <circle r="3.5" class="diag-dot">
+                    <animateMotion dur="1.8s" repeatCount="indefinite" path="M114 58 H166" />
+                  </circle>
+
+                  <rect x="166" y="26" width="128" height="64" rx="12" class="diag-node diag-node-core" />
+                  <text x="230" y="53" text-anchor="middle" class="diag-title">Sela Core</text>
+                  <text x="230" y="70" text-anchor="middle" class="diag-sub">Parser + Cloud Sync</text>
+
+                  <path d="M294 58 C 320 58, 320 20, 348 20" class="diag-line" />
+                  <path d="M294 58 H348" class="diag-line" />
+                  <path d="M294 58 C 320 58, 320 96, 348 96" class="diag-line" />
+
+                  <circle r="3" class="diag-dot">
+                    <animateMotion dur="2.1s" begin="-0.4s" repeatCount="indefinite" path="M294 58 C 320 58, 320 20, 348 20" />
+                  </circle>
+                  <circle r="3" class="diag-dot">
+                    <animateMotion dur="2.1s" begin="-1.1s" repeatCount="indefinite" path="M294 58 H348" />
+                  </circle>
+                  <circle r="3" class="diag-dot">
+                    <animateMotion dur="2.1s" begin="-1.7s" repeatCount="indefinite" path="M294 58 C 320 58, 320 96, 348 96" />
+                  </circle>
+
+                  <rect x="348" y="4" width="106" height="32" rx="8" class="diag-node" />
+                  <text x="401" y="24" text-anchor="middle" class="diag-lane">HP Android</text>
+
+                  <rect x="348" y="42" width="106" height="32" rx="8" class="diag-node" />
+                  <text x="401" y="62" text-anchor="middle" class="diag-lane">Laptop Notch</text>
+
+                  <rect x="348" y="80" width="106" height="32" rx="8" class="diag-node" />
+                  <text x="401" y="100" text-anchor="middle" class="diag-lane">Web Online</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Step End-to-End Student Workflow -->
+          <ol class="workflow-strip" aria-label="Empat langkah alur kerja Sela Tugas">
+            <li data-reveal>
+              <span class="step-num tabular">01</span>
+              <h3>Tangkap di kelas</h3>
+              <p>Ketik 1 baris, foto papan tulis, rekam suara 60 detik, atau Share langsung dari grup WA kelas ke Inbox.</p>
+            </li>
+            <li data-reveal>
+              <span class="step-num tabular">02</span>
+              <h3>Sinkron otomatis</h3>
+              <p>Langsung tersimpan lokal tanpa login. Begitu masuk akun, data HP, Web, dan Laptop menyatu secara realtime.</p>
+            </li>
+            <li data-reveal>
+              <span class="step-num tabular">03</span>
+              <h3>Cicil di sela waktu</h3>
+              <p>Pilih waktu luang 15, 25, atau 45 menit. Aplikasi merekomendasikan 1 sub-tugas paling tepat + timer fokus.</p>
+            </li>
+            <li data-reveal>
+              <span class="step-num tabular">04</span>
+              <h3>Alarm adaptif</h3>
+              <p>Jika progres sudah ≥ 75% nada jadi halus; jika belum dicicil mendekati tenggat, alarm berbunyi lebih tegas.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 4. INTERACTIVE 3D PLATFORM SHOWCASE (LIGHT SURFACE) -->
+      <section class="platform-section surface-light" id="platform" aria-labelledby="judul-platform">
+        <div class="frame section-pad">
+          <div class="section-head split-head" data-reveal>
+            <h2 id="judul-platform">Tiga perangkat. Satu alur tenang.</h2>
+            <p class="section-lead">
+              Pilih tampilan di bawah untuk melihat bagaimana Sela Tugas bekerja di Laptop Windows, HP Android,
+              maupun Browser Web — dengan desain kaca jernih yang tetap nyaman dibaca.
+            </p>
+          </div>
+
+          <div class="feature-tabs" role="tablist" aria-label="Pilih perangkat Sela Tugas">
+            <button type="button" class="feature-tab is-active" role="tab" aria-selected="true" aria-controls="panel-notch" id="tab-notch" data-tab="notch">
+              Desktop Sela Notch
+            </button>
+            <button type="button" class="feature-tab" role="tab" aria-selected="false" aria-controls="panel-mobile" id="tab-mobile" data-tab="mobile">
+              HP Android & Share WA
+            </button>
+            <button type="button" class="feature-tab" role="tab" aria-selected="false" aria-controls="panel-web" id="tab-web" data-tab="web">
+              Mode Sela & Radar 14 Hari
+            </button>
+          </div>
+
+          <div class="showcase-grid">
+            <div class="showcase-copy">
+              <article class="feature-panel" id="panel-notch" role="tabpanel" aria-labelledby="tab-notch">
+                <h3>Jemuran Tugas di tepi atas layar</h3>
+                <p>
+                  Tidak perlu membuka jendela aplikasi baru saat mengerjakan skripsi atau praktikum. Cukup arahkan
+                  kursor ke tepi atas tengah layar (tahan 180ms) atau tekan <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd>.
+                </p>
+                <ul class="feature-points">
+                  <li><strong>Anti-Close Guard:</strong> Menekan <kbd>Alt</kbd> + <kbd>F4</kbd> hanya melipat notch ke atas; keluar permanen khusus lewat System Tray.</li>
+                  <li><strong>Mini Mode Sela:</strong> Jalankan timer cicilan langsung di dalam notch tanpa menutupi layar kerja.</li>
+                  <li><strong>Auto-Start & Auto-Sync:</strong> Otomatis aktif saat laptop dinyalakan dan langsung mengambil tugas terbaru dari HP.</li>
+                </ul>
+              </article>
+
+              <article class="feature-panel" id="panel-mobile" role="tabpanel" aria-labelledby="tab-mobile" hidden>
+                <h3>Liquid Glass satu tangan di HP</h3>
+                <p>
+                  Dirancang untuk dipakai sambil berjalan keluar ruang kelas. Navigasi bawah mengambang dan tombol
+                  tangkap cepat berada tepat di jangkauan ibu jari.
+                </p>
+                <ul class="feature-points">
+                  <li><strong>Share dari WhatsApp:</strong> Bagikan teks pengumuman atau foto tugas dari grup WA langsung ke Sela Tugas.</li>
+                  <li><strong>Widget Layar Utama:</strong> Lihat hitung mundur tugas terdekat langsung dari beranda Android.</li>
+                  <li><strong>Alarm Native + Snooze 2 Jam:</strong> Pengingat tetap berbunyi walau aplikasi ditutup, lengkap tombol tunda atau selesai.</li>
+                </ul>
+              </article>
+
+              <article class="feature-panel" id="panel-web" role="tabpanel" aria-labelledby="tab-web" hidden>
+                <h3>Fokus per cicilan & pantau 14 hari</h3>
+                <p>
+                  Buka langsung dari browser komputer kampus atau pinjam laptop teman tanpa install apa pun.
+                  Tekan <kbd>Ctrl</kbd> + <kbd>K</kbd> untuk tambah tugas atau pindah halaman tanpa menyentuh mouse.
+                </p>
+                <ul class="feature-points">
+                  <li><strong>Slot 15 / 25 / 45 Menit:</strong> Memilih satu sub-tugas yang benar-benar bisa selesai di waktu luangmu sekarang.</li>
+                  <li><strong>Radar Penumpukan 14 Hari:</strong> Menandai tanggal padat (≥ 3 tugas) lebih awal agar ritme cicilan tetap aman.</li>
+                  <li><strong>Ekspor Kalender .ics & JSON:</strong> Bawa seluruh tenggat ke Google Calendar, Apple Calendar, atau simpan backup pribadi.</li>
+                </ul>
+              </article>
+            </div>
+
+            <div class="showcase-stage-3d" id="showcase-3d">
+              <div class="showcase-frame showcase-frame-wide is-visible" data-panel="notch">
+                <img
+                  src="media/sela-notch-sela.webp"
+                  width="1200"
+                  height="480"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Mini Mode Sela Timer berjalan di dalam Desktop Sela Notch Windows."
+                />
+              </div>
+              <div class="showcase-frame showcase-frame-phone" data-panel="mobile">
+                <img
+                  src="media/sela-mobile-focus.webp"
+                  width="720"
+                  height="1558"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Tampilan Mode Sela Liquid Glass tema gelap di layar HP Android."
+                />
+              </div>
+              <div class="showcase-frame showcase-frame-wide" data-panel="web">
+                <img
+                  src="media/sela-web-dashboard.webp"
+                  width="1200"
+                  height="787"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Web Dashboard Sela Tugas menampilkan Mode Sela, checklist sub-tugas, dan Radar 14 Hari."
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Real Action Video Strip -->
+          <div class="video-strip" id="demo" data-reveal>
+            <div class="video-copy">
+              <h3>Lihat aksi nyatanya dalam 20 detik</h3>
+              <p>
+                Rekaman asli tanpa efek tambahan dari Sela Tugas di layar HP: mulai dari menambah tugas,
+                mengecek Timeline 14 hari, sampai menyalakan timer Mode Sela.
+              </p>
+              <a class="text-link" href="../">
+                <span>Coba langsung di browser sekarang</span>
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M5.5 3.5h7v7m0-7-9 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+            </div>
+            <div class="demo-player">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="media/demo-poster.webp"
+                width="390"
+                height="740"
+                aria-label="Rekaman aksi nyata Sela Tugas di layar HP"
+              >
+                <source src="media/demo-sela.mp4" type="video/mp4" />
+                <a href="media/demo-sela.mp4">Buka video demo</a>
+              </video>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. APPLE-STYLE TECHNICAL SPEC SHEET (DARK STUDIO) -->
+      <section class="specs-section" id="spesifikasi" aria-labelledby="judul-spek">
+        <div class="frame section-pad">
+          <div class="section-head split-head" data-reveal>
+            <h2 id="judul-spek">Dirancang ringan. Jelas spesifikasinya.</h2>
+            <p class="section-lead">
+              Dibangun agar berjalan lancar bukan hanya di perangkat mahal, tapi juga di HP Android standar dan laptop
+              kuliah harian — tanpa membebani RAM maupun kuota.
+            </p>
+          </div>
+
+          <div class="spec-groups">
+            <div class="spec-group" data-reveal>
+              <h3>Kecepatan & Bobot Aplikasi</h3>
+              <dl class="spec-list">
+                <div>
+                  <dt>Aplikasi Android (APK)</dt>
+                  <dd><strong class="tabular">469 KB</strong> — Hybrid WebView lokal via virtual host HTTPS, terbuka instan tanpa layar putih dan hemat memori.</dd>
+                </div>
+                <div>
+                  <dt>Desktop Windows (Sela Notch)</dt>
+                  <dd><strong class="tabular">10.3 MB</strong> — Dikompilasi native dengan <strong>Rust + Tauri v2</strong>, jauh lebih ringan dibanding aplikasi Electron.</dd>
+                </div>
+                <div>
+                  <dt>Kompatibilitas Perangkat</dt>
+                  <dd><strong>Android 8+ · Windows 10/11 · Semua Browser Modern</strong> — Bundle target ES2020 + animasi adaptif otomatis ringan di HP RAM rendah.</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="spec-group" data-reveal>
+              <h3>Penyimpanan, Sinkron & Privasi</h3>
+              <dl class="spec-list">
+                <div>
+                  <dt>Mode Offline-First</dt>
+                  <dd><strong>IndexedDB + PWA Cache</strong> — Tetap bisa mencatat dan mencicil tugas walau Wi-Fi kampus mati; sinkron otomatis saat terhubung kembali.</dd>
+                </div>
+                <div>
+                  <dt>Sinkronisasi Cloud</dt>
+                  <dd><strong>Guest-First + Supabase Realtime</strong> — Bisa langsung dipakai tanpa daftar; saat masuk (Email/Password atau OTP 6 digit), data lokal otomatis digabung.</dd>
+                </div>
+                <div>
+                  <dt>Keamanan & Lampiran</dt>
+                  <dd><strong>Row Level Security (RLS)</strong> — Data terisolasi ketat per akun. Mendukung hingga <strong class="tabular">4 lampiran (≤ 6 MiB/file)</strong> dan <strong class="tabular">Voice Note ≤ 60 detik</strong>.</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="spec-group" data-reveal>
+              <h3>Aksesibilitas & Standar Terbuka</h3>
+              <dl class="spec-list">
+                <div>
+                  <dt>Keterbacaan & Sentuh</dt>
+                  <dd><strong>WCAG AA ≥ 4.5:1</strong> pada tema Terang & Gelap, area sentuh mobile minimal <strong class="tabular">44 × 44 px</strong>, dan menghormati <code>prefers-reduced-motion</code>.</dd>
+                </div>
+                <div>
+                  <dt>Ekspor & Portabilitas</dt>
+                  <dd><strong>Kalender .ics (RFC 5545) & Backup .json</strong> — Data tugas sepenuhnya milikmu dan bisa dipindahkan ke Google/Apple Calendar kapan saja.</dd>
+                </div>
+                <div>
+                  <dt>Pengujian Otomatis (CI)</dt>
+                  <dd><strong class="tabular">93 test JS/TS + 12 test Rust + Android JUnit</strong> lulus otomatis melalui GitHub Actions sebelum setiap rilis.</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. DOWNLOAD & MULAI SEKARANG -->
+      <section class="download-section" id="unduh" aria-labelledby="judul-unduh">
+        <div class="download-layout frame">
+          <div class="download-copy" data-reveal>
+            <h2 id="judul-unduh">Mulai pakai dalam 30 detik.</h2>
+            <p>
+              Pilih perangkat yang paling sering kamu pakai. Gunakan email yang sama saat login agar tugas di HP,
+              Laptop, dan Web selalu up-to-date otomatis.
+            </p>
+            <p class="install-note">
+              Catatan Android: jika sebelumnya pernah memasang versi lama, hapus (uninstall) dulu aplikasi lama sebelum
+              memasang APK v2.0.2 terbaru.
+            </p>
+          </div>
+
+          <div class="platforms" data-reveal>
             <div class="platform">
-              <div><h3>Web</h3><p>Langsung coba dari browser.</p></div>
-              <a class="button button-outline" href="../">Buka web <span aria-hidden="true">↗</span></a>
+              <div class="platform-info">
+                <h3>Android</h3>
+                <p>APK v2.0.2 · <span class="tabular">469 KB</span> · Liquid Glass, Share WA, Widget & Live Sync.</p>
+              </div>
+              <a
+                class="button button-primary"
+                href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-android.apk"
+              >
+                <span>Unduh Android</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 2.5v8.5m0 0L4.5 7.5M8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+            </div>
+
+            <div class="platform" id="windows" tabindex="-1">
+              <div class="platform-info">
+                <h3>Windows (Sela Notch)</h3>
+                <p>EXE v2.0 · <span class="tabular">10.3 MB</span> · Rust/Tauri v2 untuk Windows 10 & 11, Anti-Close & Auto-Start.</p>
+              </div>
+              <a
+                class="button button-outline"
+                href="https://github.com/rahmatmaul/sela-tugas/releases/download/v2.0.0/SelaTugas-v2.0.0-windows-notch.exe"
+              >
+                <span>Unduh Windows</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 2.5v8.5m0 0L4.5 7.5M8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+              <div class="handoff" id="handoff" hidden>
+                <button class="text-link" id="copy-windows" type="button">
+                  <span>Salin link unduhan untuk laptop</span>
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M5.5 3.5h7v7m0-7-9 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <p>Sedang buka dari HP? Salin link ini lalu kirim ke laptopmu.</p>
+                <p class="copy-status" id="copy-status" role="status"></p>
+                <div hidden id="copy-fallback">
+                  <label for="windows-link">Link unduhan Windows</label>
+                  <input id="windows-link" type="url" readonly />
+                </div>
+              </div>
+            </div>
+
+            <div class="platform">
+              <div class="platform-info">
+                <h3>Web App Online</h3>
+                <p><span class="tabular">0 MB</span> install · Langsung jalan di browser HP/laptop, mendukung PWA offline.</p>
+              </div>
+              <a class="button button-outline" href="../">
+                <span>Buka Web</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M5.5 3.5h7v7m0-7-9 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
             </div>
           </div>
         </div>
       </section>
     </main>
-    <footer class="site-footer frame">
-      <a class="brand" href="./"><img src="../icons/icon.svg" width="28" height="28" alt="">Sela Tugas</a>
-      <a class="footer-link" href="https://github.com/rahmatmaul/sela-tugas/releases/tag/v2.0.0">Rilis v2.0.0 <span aria-hidden="true">↗</span></a>
+
+    <footer class="site-footer-wrap">
+      <div class="site-footer frame">
+        <a class="brand" href="./">
+          <img src="../icons/icon.svg" width="26" height="26" alt="" />
+          <span>Sela Tugas v2.0</span>
+        </a>
+        <div class="footer-links">
+          <a class="footer-link" href="../">Web App</a>
+          <a class="footer-link" href="https://github.com/rahmatmaul/sela-tugas/releases/tag/v2.0.0">Rilis v2.0.0</a>
+          <a class="footer-link" href="https://github.com/rahmatmaul/sela-tugas">GitHub</a>
+        </div>
+      </div>
     </footer>
   </body>
 </html>
