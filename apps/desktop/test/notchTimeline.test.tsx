@@ -179,4 +179,44 @@ describe('Sela Notch — Jemuran Tugas UI', () => {
       expect(screen.getByRole('button', { name: 'Sinkron' })).toBeTruthy();
     });
   });
+
+  it('opens on QR 1x tab by default when supabaseConfig is present and renders QR + 6-char code', async () => {
+    const core = await import('@sela/core');
+    const cancel = vi.fn(async () => {});
+    const hostSpy = vi.spyOn(core, 'startPairingHost').mockResolvedValue({
+      code: 'R8T4WK',
+      displayCode: 'R8T-4WK',
+      qrPayload: 'https://rahmatmaul.github.io/sela-tugas/?pair=R8T4WK&pk=xyz',
+      qrSvg: '<svg aria-label="qr-mock"></svg>',
+      expiresAt: Date.now() + 180_000,
+      cancel
+    });
+
+    const services = {
+      sync: createMockSyncAdapter(MOCK_TASKS_V2),
+      auth: createMockAuthAdapter(),
+      alarmBridge: createMockAlarmBridge(),
+      webAppUrl: 'https://rahmatmaul.github.io/sela-tugas/',
+      cloudConfigured: true,
+      supabaseConfig: {
+        supabaseUrl: 'https://example.supabase.co',
+        supabaseAnonKey: 'anon-key'
+      }
+    };
+
+    render(
+      <DesktopServicesProvider services={services}>
+        <NotchRoot initialExpanded now={FIXED_NOW} />
+      </DesktopServicesProvider>
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Masuk' }));
+
+    expect(await screen.findByTestId('notch-qr-panel')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByTestId('notch-qr-code').textContent).toBe('R8T-4WK');
+    });
+    expect(hostSpy).toHaveBeenCalledTimes(1);
+    hostSpy.mockRestore();
+  });
 });

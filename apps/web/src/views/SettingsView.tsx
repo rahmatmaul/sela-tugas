@@ -12,6 +12,8 @@ export interface SettingsViewProps {
   settings: UserSettings | null;
   onUpdateSettings: (patch: Partial<UserSettings>) => Promise<UserSettings>;
   onNotice: (message: string) => void;
+  initialPairPayload?: string | null;
+  onPairHandled?: () => void;
 }
 
 const TONES: Array<{ id: AlarmTone; label: string; desc: string; freq: number }> = [
@@ -65,7 +67,14 @@ function triggerDownload(filename: string, content: string, mimeType: string): v
 }
 
 /** Pengaturan Pengingat Adaptif, Tema, Ekspor .ics/Backup & Autentikasi (Issue #14, #19). */
-export function SettingsView({ tasks = [], settings, onUpdateSettings, onNotice }: SettingsViewProps) {
+export function SettingsView({
+  tasks = [],
+  settings,
+  onUpdateSettings,
+  onNotice,
+  initialPairPayload = null,
+  onPairHandled
+}: SettingsViewProps) {
   const { sync, alarmBridge, now } = useAppServices();
   const [error, setError] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState<AlarmTone | null>(null);
@@ -232,7 +241,7 @@ export function SettingsView({ tasks = [], settings, onUpdateSettings, onNotice 
           )}
         </GlassCard>
 
-        <AuthPanel />
+        <AuthPanel initialPairPayload={initialPairPayload} onPairHandled={onPairHandled} />
 
         <GlassCard variant="elevated" className="settings-card" aria-labelledby="export-heading">
           <h2 id="export-heading" className="section-title">

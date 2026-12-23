@@ -37,14 +37,15 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://" + HOST;
     private static final int FILE_PICKER = 10;
     private static final int DICTATION = 11;
-    private static final int MICROPHONE = 12;
+    private static final int MEDIA_PERMISSIONS = 12;
     private static final int NOTIFICATIONS = 13;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView webView;
     private MobileApi api;
     private SharedPayloadStore sharedPayloadStore;
     private ValueCallback<Uri[]> fileCallback;
-    private PermissionRequest audioPermission;
+    private PermissionRequest webMediaPermission;
+    private String[] webMediaResources;
     private String speechRequest;
     private Runnable notificationGranted;
     private String notificationRequest;
@@ -286,17 +287,37 @@ public final class MainActivity extends Activity {
 
         @Override public void onPermissionRequest(PermissionRequest request) {
             runOnUiThread(() -> {
-                if (!"https".equals(request.getOrigin().getScheme()) || !HOST.equals(request.getOrigin().getHost()) ||
-                    !java.util.Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                if (request.getOrigin() == null || !"https".equals(request.getOrigin().getScheme()) || !HOST.equals(request.getOrigin().getHost())) {
                     request.deny();
                     return;
                 }
-                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-                    request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                else {
-                    if (audioPermission != null) audioPermission.deny();
-                    audioPermission = request;
-                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MICROPHONE);
+                java.util.List<String> requested = java.util.Arrays.asList(request.getResources());
+                ArrayList<String> allowed = new ArrayList<>();
+                ArrayList<String> missingAndroid = new ArrayList<>();
+                if (requested.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                    allowed.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                        missingAndroid.add(Manifest.permission.RECORD_AUDIO);
+                    }
+                }
+                if (requested.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+                    allowed.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                    if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                        missingAndroid.add(Manifest.permission.CAMERA);
+                    }
+                }
+                if (allowed.isEmpty()) {
+                    request.deny();
+                    return;
+                }
+                String[] allowedArr = allowed.toArray(new String[0]);
+                if (missingAndroid.isEmpty()) {
+                    request.grant(allowedArr);
+                } else {
+                    if (webMediaPermission != null) webMediaPermission.deny();
+                    webMediaPermission = request;
+                    webMediaResources = allowedArr;
+                    requestPermissions(missingAndroid.toArray(new String[0]), MEDIA_PERMISSIONS);
                 }
             });
         }
@@ -309,24 +330,34 @@ public final class MainActivity extends Activity {
         }
 
         @Override public void onPermissionRequestCanceled(PermissionRequest request) {
-            if (audioPermission == request) audioPermission = null;
+            if (webMediaPermission == request) {
+                webMediaPermission = null;
+                webMediaResources = null;
+            }
         }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
-        if (requestCode == MICROPHONE && audioPermission != null) {
-            if (granted) audioPermission.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            else audioPermission.deny();
-            audioPermission = null;
+        boolean allGranted = results.length > 0;
+        for (int res : results) {
+            if (res != PackageManager.PERMISSION_GRANTED) {
+                allGranted = false;
+                break;
+            }
+        }
+        if (requestCode == MEDIA_PERMISSIONS && webMediaPermission != null) {
+            if (allGranted && webMediaResources != null) webMediaPermission.grant(webMediaResources);
+            else webMediaPermission.deny();
+            webMediaPermission = null;
+            webMediaResources = null;
         }
         if (requestCode == NOTIFICATIONS && notificationRequest != null) {
             String id = notificationRequest;
             Runnable action = notificationGranted;
             notificationRequest = null;
             notificationGranted = null;
-            if (granted) action.run();
+            if (allGranted) action.run();
             else reply(id, null, "Izin notifikasi belum diberikan. Aktifkan pengingat setelah mengizinkannya.");
         }
     }
@@ -358,7 +389,9 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
-        if (audioPermission != null) audioPermission.deny();
+        if (webMediaPermission != null) webMediaPermission.deny();
+        webMediaPermission = null;
+        webMediaResources = null;
         webView.removeJavascriptInterface("SelaAndroid");
         webView.removeJavascriptInterface("SelaAndroidV2");
         webView.destroy();

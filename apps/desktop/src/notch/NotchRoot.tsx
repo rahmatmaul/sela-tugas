@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AuthSession, Task } from '@sela/contracts';
-import { computeScheduledAlarms, parseIndonesianTaskInput } from '@sela/core';
+import {
+  computeScheduledAlarms,
+  formatSessionDisplayName,
+  parseIndonesianTaskInput
+} from '@sela/core';
 import {
   invokeSetNotchInputLock,
   invokeSetNotchState,
@@ -20,7 +24,14 @@ export interface NotchRootProps {
 }
 
 export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
-  const { sync, auth, alarmBridge, webAppUrl, cloudConfigured = false } = useDesktopServices();
+  const {
+    sync,
+    auth,
+    alarmBridge,
+    webAppUrl,
+    cloudConfigured = false,
+    supabaseConfig = null
+  } = useDesktopServices();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [session, setSession] = useState<AuthSession>({ mode: 'guest', userId: null, email: null });
   const [authOpen, setAuthOpen] = useState(false);
@@ -237,8 +248,8 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
                   onClick={() => setAuthOpen((prev) => !prev)}
                   title={
                     session.mode === 'authenticated'
-                      ? `Sinkron aktif: ${session.email ?? 'Akun'}`
-                      : 'Masuk untuk sinkronisasi dengan HP & Web'
+                      ? `Sinkron aktif: ${formatSessionDisplayName(session.email)}`
+                      : 'Hubungkan HP ↔ Laptop via QR 1x atau Email'
                   }
                 >
                   {session.mode === 'authenticated' && (
@@ -289,6 +300,8 @@ export function NotchRoot({ initialExpanded = false, now }: NotchRootProps) {
                 auth={auth}
                 session={session}
                 cloudConfigured={cloudConfigured}
+                supabaseConfig={supabaseConfig}
+                webAppUrl={webAppUrl}
                 onSyncNow={refreshFromSync}
                 onClose={() => setAuthOpen(false)}
               />

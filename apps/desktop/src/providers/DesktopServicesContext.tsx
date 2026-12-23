@@ -19,6 +19,7 @@ export interface DesktopServices {
   alarmBridge: NativeAlarmBridge;
   webAppUrl: string;
   cloudConfigured?: boolean;
+  supabaseConfig?: { supabaseUrl: string; supabaseAnonKey: string } | null;
 }
 
 const DesktopServicesContext = createContext<DesktopServices | null>(null);
@@ -51,7 +52,8 @@ export function createDefaultDesktopServices(seedTasks: Task[] = MOCK_TASKS_V2):
       auth: createSupabaseAuthAdapter(supabaseConfig),
       alarmBridge,
       webAppUrl,
-      cloudConfigured: true
+      cloudConfigured: true,
+      supabaseConfig
     };
   }
 
@@ -60,7 +62,8 @@ export function createDefaultDesktopServices(seedTasks: Task[] = MOCK_TASKS_V2):
     auth: createMockAuthAdapter(),
     alarmBridge,
     webAppUrl,
-    cloudConfigured: false
+    cloudConfigured: false,
+    supabaseConfig: null
   };
 }
 

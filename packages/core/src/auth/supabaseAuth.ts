@@ -7,6 +7,11 @@ import type {
   AuthSession
 } from '@sela/contracts';
 import { createRemoteClient } from '../sync/remoteClient';
+import { formatSupabaseAuthError } from './authErrors';
+import {
+  clearStoredPairingIdentity,
+  restorePairingSessionIfNeeded
+} from '../pairing/devicePairing';
 
 export interface SupabaseAuthConfig {
   supabaseUrl: string;
@@ -51,9 +56,15 @@ export function createSupabaseAuthAdapter(
       const { data, error } =
         await client.auth.getSession();
 
-      if (error) throw error;
+      if (error) throw formatSupabaseAuthError(error);
 
-      return toAuthSession(data.session);
+      if (data.session) {
+        return toAuthSession(data.session);
+      }
+
+      // Pemulihan otomatis permanen untuk perangkat yang sudah pernah di-pair via QR 1x
+      const restored = await restorePairingSessionIfNeeded(client);
+      return restored ?? toAuthSession(null);
     },
 
     async signInWithEmailOtp(
@@ -67,7 +78,7 @@ export function createSupabaseAuthAdapter(
           }
         });
 
-      if (error) throw error;
+      if (error) throw formatSupabaseAuthError(error);
     },
 
     async verifyEmailOtp(
@@ -89,7 +100,7 @@ export function createSupabaseAuthAdapter(
           type: 'email'
         });
 
-      if (error) throw error;
+      if (error) throw formatSupabaseAuthError(error);
 
       return toAuthSession(data.session);
     },
@@ -104,7 +115,7 @@ export function createSupabaseAuthAdapter(
           password
         });
 
-      if (error) throw error;
+      if (error) throw formatSupabaseAuthError(error);
 
       return toAuthSession(data.session);
     },
@@ -125,18 +136,19 @@ export function createSupabaseAuthAdapter(
           password
         });
 
-      if (error) throw error;
+      if (error) throw formatSupabaseAuthError(error);
 
       return toAuthSession(data.session);
     },
 
     async signOut(): Promise<void> {
+      clearStoredPairingIdentity();
       const { error } =
         await client.auth.signOut({
           scope: 'local'
         });
 
-      if (error) throw error;
+      if (error) throw formatSupabaseAuthError(error);
     },
 
     onAuthChange(

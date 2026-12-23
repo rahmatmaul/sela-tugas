@@ -1193,10 +1193,142 @@ textarea {
 
 .tone-group,
 .theme-group,
-.auth-form {
+.auth-form,
+.qr-pairing-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.qr-banner {
+  padding: 0.85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+.qr-banner-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.qr-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.qr-code-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.qr-code-field {
+  flex: 1 1 160px;
+}
+
+.qr-host-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  padding: 0.85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface-subtle);
+}
+
+.qr-host-svg-box {
+  width: 156px;
+  height: 156px;
+  flex-shrink: 0;
+  padding: 8px;
+  border-radius: 14px;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+}
+
+.qr-host-svg,
+.qr-host-svg svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.qr-host-meta {
+  flex: 1 1 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.qr-host-code {
+  padding: 0.25rem 0.65rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.qr-scanner-sheet {
+  max-width: 440px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.qr-video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 300px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0a1418;
+  display: grid;
+  place-items: center;
+}
+
+.qr-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.qr-reticle {
+  position: absolute;
+  width: 66%;
+  height: 66%;
+  border: 2px solid var(--accent);
+  border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgba(4, 10, 14, 0.45);
+  pointer-events: none;
+}
+
+.qr-video-hint {
+  position: absolute;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(8, 17, 21, 0.82);
+  color: #edf5f1;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .tone-buttons {

@@ -32,9 +32,19 @@ export interface AppProps {
 
 const VALID_TABS: ReadonlySet<string> = new Set(['focus', 'inbox', 'timeline', 'settings']);
 
+function readInitialPairPayload(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const pair = params.get('pair');
+  if (!pair) return null;
+  return window.location.href;
+}
+
 function readInitialTab(fallback: AppTab): AppTab {
   if (typeof window === 'undefined') return fallback;
-  const param = new URLSearchParams(window.location.search).get('tab');
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('pair')) return 'settings';
+  const param = params.get('tab');
   return param && VALID_TABS.has(param) ? (param as AppTab) : fallback;
 }
 
@@ -52,6 +62,9 @@ export function App({ initialTab = 'focus' }: AppProps) {
   const isDesktop = useMediaQuery('(min-width: 768px)', false);
 
   const [tab, setTab] = useState<AppTab>(() => readInitialTab(initialTab));
+  const [pendingPairPayload, setPendingPairPayload] = useState<string | null>(() =>
+    readInitialPairPayload()
+  );
   const [captureOpen, setCaptureOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
@@ -307,6 +320,16 @@ export function App({ initialTab = 'focus' }: AppProps) {
               settings={settings}
               onUpdateSettings={updateSettings}
               onNotice={showNotice}
+              initialPairPayload={pendingPairPayload}
+              onPairHandled={() => {
+                setPendingPairPayload(null);
+                if (typeof window !== 'undefined' && window.location.search.includes('pair=')) {
+                  const cleanUrl = new URL(window.location.href);
+                  cleanUrl.searchParams.delete('pair');
+                  cleanUrl.searchParams.delete('pk');
+                  window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+                }
+              }}
             />
           )}
         </main>

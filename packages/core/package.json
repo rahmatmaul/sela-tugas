@@ -14,9 +14,11 @@
   "dependencies": {
     "@sela/contracts": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
-    "idb": "^8.0.4"
+    "idb": "^8.0.4",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1"

@@ -1,32 +1,42 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuthAdapter, AuthSession } from '@sela/contracts';
+import {
+  formatSessionDisplayName,
+  startPairingHost,
+  type PairingHostSession
+} from '@sela/core';
 
 export interface NotchAuthPanelProps {
   auth: AuthAdapter;
   session: AuthSession;
   cloudConfigured: boolean;
+  supabaseConfig?: { supabaseUrl: string; supabaseAnonKey: string } | null;
+  webAppUrl?: string;
   onSyncNow: () => Promise<void>;
   onClose: () => void;
 }
 
-type AuthMethod = 'password' | 'otp';
+type AuthMethod = 'qr' | 'password' | 'otp';
 
 function formatError(err: unknown): string {
   return err instanceof Error ? err.message : 'Gagal memproses akun. Coba lagi.';
 }
 
 /**
- * Panel akun ringkas di dalam Sela Notch (740x290) untuk login Email+Password / OTP
- * agar data dari HP & Web langsung tersinkron otomatis ke Desktop Notch.
+ * Panel akun ringkas di dalam Sela Notch (740x290).
+ * Mendukung QR Code Sekali Seumur Hidup (scan 1x dari HP, otomatis login permanen walau laptop mati/restart)
+ * serta fallback Email + Password & Email OTP.
  */
 export function NotchAuthPanel({
   auth,
   session,
   cloudConfigured,
+  supabaseConfig = null,
+  webAppUrl,
   onSyncNow,
   onClose
 }: NotchAuthPanelProps) {
-  const [method, setMethod] = useState<AuthMethod>('password');
+  const [method, setMethod] = useState<AuthMethod>(() => (supabaseConfig ? 'qr' : 'password'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -34,6 +44,73 @@ export function NotchAuthPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+
+  const [qrSession, setQrSession] = useState<PairingHostSession | null>(null);
+  const [qrStatus, setQrStatus] = useState<string>('Menyiapkan QR terenkripsi...');
+  const [qrExpired, setQrExpired] = useState(false);
+  const [qrNonce, setQrNonce] = useState(0);
+  const activeHostRef = useRef<PairingHostSession | null>(null);
+
+  const stopHost = useCallback(async () => {
+    const prev = activeHostRef.current;
+    activeHostRef.current = null;
+    if (prev) {
+      await prev.cancel();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (session.mode === 'authenticated' || method !== 'qr' || !supabaseConfig) {
+      void stopHost();
+      setQrSession(null);
+      return;
+    }
+
+    let cancelled = false;
+    setError(null);
+    setQrExpired(false);
+    setQrStatus('Menyiapkan QR terenkripsi...');
+
+    void startPairingHost(supabaseConfig, {
+      webAppUrl,
+      onStatus: (msg) => {
+        if (!cancelled) setQrStatus(msg);
+      },
+      onPaired: () => {
+        if (cancelled) return;
+        setQrStatus('Terhubung permanen! Menyinkronkan tugas dari HP...');
+        setInfo('Laptop terhubung permanen dengan HP.');
+        void onSyncNow().then(() => {
+          if (!cancelled) onClose();
+        });
+      },
+      onError: (msg) => {
+        if (!cancelled) setError(msg);
+      },
+      onExpired: () => {
+        if (!cancelled) {
+          setQrExpired(true);
+          setQrStatus('Kode QR kedaluwarsa. Klik Buat QR Baru.');
+        }
+      }
+    })
+      .then((host) => {
+        if (cancelled) {
+          void host.cancel();
+          return;
+        }
+        activeHostRef.current = host;
+        setQrSession(host);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(formatError(err));
+      });
+
+    return () => {
+      cancelled = true;
+      void stopHost();
+    };
+  }, [session.mode, method, supabaseConfig, webAppUrl, qrNonce, onSyncNow, onClose, stopHost]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -49,13 +126,14 @@ export function NotchAuthPanel({
   };
 
   if (session.mode === 'authenticated') {
+    const label = formatSessionDisplayName(session.email);
     return (
       <section className="notch-auth-panel" aria-label="Status akun sinkronisasi">
         <div className="notch-auth-row">
           <div>
-            <p className="notch-auth-title">Sinkronisasi Cloud Aktif</p>
+            <p className="notch-auth-title">Sinkronisasi Cloud Aktif (Permanen)</p>
             <p className="notch-auth-sub" data-testid="notch-auth-email">
-              Masuk sebagai <strong>{session.email ?? 'Pengguna'}</strong> — perubahan dari HP & Web otomatis masuk.
+              Terhubung sebagai <strong>{label}</strong> — otomatis tersambung walau laptop dimatikan &amp; restart.
             </p>
           </div>
           <div className="notch-auth-actions">
@@ -79,7 +157,7 @@ export function NotchAuthPanel({
               onClick={() =>
                 void run(async () => {
                   await auth.signOut();
-                  setInfo('Keluar dari akun. Kembali ke Mode Tamu.');
+                  setInfo('Perangkat ini diputus. Kembali ke Mode Tamu.');
                 })
               }
             >
@@ -101,13 +179,27 @@ export function NotchAuthPanel({
       <div className="notch-auth-top">
         <div>
           <p className="notch-auth-title">
-            {cloudConfigured ? 'Masuk untuk Sinkron HP ↔ Laptop' : 'Mode Lokal (Cloud belum aktif)'}
+            {cloudConfigured ? 'Hubungkan HP ↔ Laptop (Sekali Seumur Hidup)' : 'Mode Lokal (Cloud belum aktif)'}
           </p>
-          <p className="notch-auth-sub">
-            Gunakan email yang sama dengan HP/Web agar semua tugas langsung tersinkron otomatis.
-          </p>
+          {method !== 'qr' && (
+            <p className="notch-auth-sub">
+              Gunakan email yang sama dengan HP/Web, atau pindah ke tab QR 1x tanpa email.
+            </p>
+          )}
         </div>
         <div className="notch-auth-tabs" role="tablist" aria-label="Metode masuk desktop">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={method === 'qr'}
+            className={`notch-auth-tab ${method === 'qr' ? 'is-active' : ''}`}
+            onClick={() => {
+              setMethod('qr');
+              setError(null);
+            }}
+          >
+            QR 1x
+          </button>
           <button
             type="button"
             role="tab"
@@ -118,7 +210,7 @@ export function NotchAuthPanel({
               setError(null);
             }}
           >
-            Password
+            Email
           </button>
           <button
             type="button"
@@ -130,7 +222,7 @@ export function NotchAuthPanel({
               setError(null);
             }}
           >
-            Email OTP
+            OTP
           </button>
           <button type="button" className="notch-auth-btn" onClick={onClose}>
             Tutup
@@ -138,7 +230,46 @@ export function NotchAuthPanel({
         </div>
       </div>
 
-      {method === 'password' ? (
+      {method === 'qr' ? (
+        <div className="notch-qr-layout" data-testid="notch-qr-panel">
+          <div className="notch-qr-box" aria-label="QR Code pairing Sela Tugas">
+            {qrSession?.qrSvg ? (
+              <div
+                className="notch-qr-svg"
+                dangerouslySetInnerHTML={{ __html: qrSession.qrSvg }}
+              />
+            ) : (
+              <span className="notch-qr-loading">
+                {supabaseConfig ? 'Memuat QR...' : 'Cloud tidak aktif'}
+              </span>
+            )}
+          </div>
+
+          <div className="notch-qr-info">
+            <div className="notch-qr-code-row">
+              <span className="notch-qr-code-label">Kode 6 Huruf</span>
+              <strong className="notch-qr-code sela-tabular" data-testid="notch-qr-code">
+                {qrSession?.displayCode ?? '--- ---'}
+              </strong>
+              <button
+                type="button"
+                className="notch-auth-btn"
+                disabled={!supabaseConfig}
+                onClick={() => setQrNonce((n) => n + 1)}
+              >
+                {qrExpired ? 'Buat QR Baru' : 'Ganti QR'}
+              </button>
+            </div>
+            <p className="notch-qr-guide">
+              Di HP buka <strong>Sela Tugas → Setelan → Scan QR Laptop</strong> (atau ketik kode di atas). Cukup <strong>1x scan</strong>, tetap masuk otomatis walau laptop mati &amp; restart.
+            </p>
+            <p className="notch-qr-status" role="status">
+              <span className="notch-sync-dot" aria-hidden="true" />
+              <span>{qrStatus}</span>
+            </p>
+          </div>
+        </div>
+      ) : method === 'password' ? (
         <form
           className="notch-auth-form"
           onSubmit={(e) => {
@@ -179,7 +310,7 @@ export function NotchAuthPanel({
                   await onSyncNow();
                   onClose();
                 } else {
-                  setInfo('Akun dibuat! Cek email untuk konfirmasi, lalu klik Masuk.');
+                  setInfo('Akun dibuat! Cek email untuk konfirmasi, atau matikan Confirm email di Supabase.');
                 }
               })
             }

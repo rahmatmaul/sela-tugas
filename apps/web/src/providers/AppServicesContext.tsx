@@ -25,6 +25,7 @@ export interface AppServices {
   previews: AttachmentPreviewStore;
   now: () => Date;
   cloudConfigured: boolean;
+  supabaseConfig?: { supabaseUrl: string; supabaseAnonKey: string } | null;
 }
 
 export function createPreviewStore(): AttachmentPreviewStore {
@@ -75,7 +76,8 @@ export function createDefaultAppServices(
       alarmBridge,
       previews: createPreviewStore(),
       now,
-      cloudConfigured: true
+      cloudConfigured: true,
+      supabaseConfig
     };
   }
 
@@ -85,7 +87,8 @@ export function createDefaultAppServices(
     alarmBridge,
     previews: createPreviewStore(),
     now,
-    cloudConfigured: false
+    cloudConfigured: false,
+    supabaseConfig: null
   };
 }
 
